@@ -871,7 +871,7 @@ class Game {
       const bp = this.bike.root.position;
       const focus = cam.position.distanceTo(_v.set(bp.x, bp.y + 0.8, bp.z));
       const B = BACKDROP_BLUR;
-      this.post.setDof(this._dof, focus, Math.max(1.2, focus * 0.12), B ? [B.start, B.end, B.amount * this._far] : null);
+      this.post.setDof(this._dof, focus, Math.max(3.5, focus * 0.3), B ? [B.start, B.end, B.amount * this._far] : null);
     }
     this.post.render(dt);
     if (this._grab) { // copy this frame now, while the WebGL drawing buffer still holds it
