@@ -62,7 +62,9 @@ const edit = (rel, pairs) => {
 edit('js/audio.js', [[/\/\/ re-recorded for .*$/m, '// circuit intro lines are not used in this build']]);
 edit('js/car.js', [[/'GAMIFY'/, `'${NAME}'`]]);
 edit('js/config.js', [[/^\/\/ Google Analytics 4 measurement ID.*$/m, '// Analytics measurement ID; \'\' turns analytics off.'], [/ANALYTICS_ID = '[^']*'/, "ANALYTICS_ID = ''"]]);
-edit('js/main.js', [[/paint was made in \w+ blue/, 'paint was made in the core blue']]);
+edit('js/main.js', [[/paint was made in \w+ blue/, 'paint was made in the core blue'],
+  // Keep the whole car sharp on the title and cinematic shots: the in-focus band covers its full length, nose to wing.
+  [/Math\.max\(1\.2, focus \* 0\.12\)/, 'Math.max(3.5, focus * 0.3)']]);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 edit('index.html', [[/<!-- brand:head[\s\S]*?<!-- \/brand:head -->/,
   `<!-- brand:head -->\n<meta name="theme-color" content="${B.dark}">\n<meta name="robots" content="noindex, nofollow">\n` +
