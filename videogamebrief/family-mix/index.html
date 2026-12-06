@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>The Family Mix | Edition #1</title>
+<meta property="og:title" content="The Family Mix: your family's turn">
+<meta property="og:description" content="5 questions. Every generation. Can you beat the family?">
+<style>
+:root{--cream:#FFF4E2;--ink:#2A1A3A;--rasp:#E8365D;--orange:#FF8A00;--lime:#8CC63F;--grape:#7B4BD8;--teal:#12B3A8;--sun:#FFC83D;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--cream);color:var(--ink);overflow-x:hidden}
+.app{max-width:440px;margin:0 auto;min-height:100%;padding:18px 18px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;position:relative}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:999px;opacity:.9}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+h1{font-weight:900;font-size:46px;line-height:.92;letter-spacing:-.02em;margin:26px 0 8px;text-transform:uppercase}
+h1 span{display:inline-block;background:var(--rasp);color:#fff;padding:0 10px 2px;border-radius:12px;transform:rotate(-2deg)}
+h2{font-weight:900;font-size:26px;line-height:1.05;margin:6px 0 18px}
+p.lead{font-size:16px;line-height:1.4;margin-bottom:18px}
+.pill{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;border-radius:999px;color:#fff}
+.t-throw{background:var(--grape)}.t-now{background:var(--teal)}.t-all{background:var(--orange)}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:17px 18px;font-size:18px;font-weight:900;cursor:pointer;color:#fff;background:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.25);margin-top:12px;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.rasp{background:var(--rasp)}.btn.ghost{background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(42,26,58,.15)}
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 6px}
+.who button{border:3px solid transparent;background:#fff;border-radius:16px;padding:12px 4px;font-size:14px;font-weight:800;color:var(--ink);cursor:pointer;font-family:inherit}
+.who button b{display:block;font-size:28px;margin-bottom:4px}
+.who button.on{border-color:var(--rasp)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.meta div{background:#fff;border-radius:12px;padding:8px 11px;font-size:13px;font-weight:700}
+.prog{display:flex;gap:6px;margin:16px 0 18px}
+.prog i{flex:1;height:8px;border-radius:9px;background:rgba(42,26,58,.12)}
+.prog i.done{background:var(--ink)}.prog i.ok{background:var(--lime)}.prog i.bad{background:var(--rasp)}
+.q{background:#fff;border-radius:24px;padding:20px;box-shadow:0 8px 0 rgba(42,26,58,.08)}
+.q h3{font-size:22px;line-height:1.2;font-weight:900;margin:14px 0 16px}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;border:3px solid #EFE6F5;background:#FBF8FD;border-radius:16px;padding:14px 15px;font-size:17px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit}
+.opts button.right{border-color:var(--lime);background:#EEF8E2}
+.opts button.wrong{border-color:var(--rasp);background:#FDE8ED}
+.opts button:disabled{cursor:default}
+.fact{margin-top:14px;font-size:15px;line-height:1.4;background:var(--sun);border-radius:14px;padding:12px 14px;font-weight:600;display:none}
+.card{background:var(--ink);color:#fff;border-radius:26px;padding:22px;position:relative;overflow:hidden;margin-top:8px}
+.card .score{font-size:76px;font-weight:900;line-height:1;margin:6px 0}
+.card .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.14);font-weight:700;font-size:15px}
+.card .dots span{display:inline-block;width:16px;height:16px;border-radius:6px;margin-left:5px;background:rgba(255,255,255,.2)}
+.card .dots span.ok{background:var(--lime)}
+.card small{opacity:.7;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:800}
+.banner{background:var(--rasp);color:#fff;border-radius:18px;padding:14px 16px;font-weight:800;font-size:16px;line-height:1.3;margin-bottom:6px}
+.table{background:#fff;border-radius:20px;padding:6px 16px;margin-top:14px}
+.table div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #F0E9E0;font-weight:700}
+.table div:last-child{border:0}
+.note{font-size:12px;line-height:1.4;opacity:.6;margin-top:16px;text-align:center}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;transition:.3s;z-index:9}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.next{text-align:center;font-weight:800;margin-top:16px;font-size:14px}
+.hide{display:none!important}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;margin:10px 0}
+.vs div{background:#fff;border-radius:18px;padding:16px 8px}
+.vs b{display:block;font-size:44px;font-weight:900}
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+const EDITION=1;
+const ROUND=[
+ {tag:'throw',q:'Back in the cassette days, what was a pencil handy for?',o:['Winding the tape back in','Writing the song names','Pressing the tiny buttons','Cleaning the speaker'],a:0,f:'One pencil twirl saved a lot of batteries. Ask a parent to demonstrate.'},
+ {tag:'now',q:'Your teen says "no cap". What do they mean?',o:['No lie, for real','They lost their hat','There is no limit','That is not cool'],a:0,f:'"Cap" means a lie. "No cap" means they are telling the truth.'},
+ {tag:'throw',q:'On an old-school phone keypad, how many presses of the 7 key typed the letter S?',o:['1','2','3','4'],a:3,f:'7 was P, Q, R, S. Texting "SSS" took twelve presses.'},
+ {tag:'now',q:'What does it mean if someone has "rizz"?',o:['Charm','A cold','Lots of followers','A fast car'],a:0,f:'Short for charisma. Oxford named it Word of the Year in 2023.'},
+ {tag:'all',q:'Which of these came first?',o:['Facebook','The iPod','YouTube','Instagram'],a:1,f:'iPod 2001, Facebook 2004, YouTube 2005, Instagram 2010.'}
+];
+const TAGS={throw:['📼','Throwback','t-throw'],now:['📱','Right Now','t-now'],all:['🤝','Everyone','t-all']};
+const WHO=[['👩','Mum'],['👨','Dad'],['👵','Nan'],['👴','Pop'],['🧑','Teen'],['🧒','Kid']];
+const $=s=>document.querySelector(s), app=$('#app');
+const params=new URLSearchParams(location.search);
+const challenge=params.get('from')?{from:params.get('from').slice(0,10),s:Math.min(5,parseInt(params.get('s'))||0)}:null;
+const askedEd=parseInt(params.get('e')||EDITION);
+let me=null, i=0, res=[], duel=null;
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2200)}
+function blobs(){const c=['--rasp','--orange','--lime','--grape','--teal','--sun'];let h='';for(let k=0;k<7;k++){const s=60+Math.random()*120;h+=`<div class="blob" style="width:${s*2.2}px;height:${s*.55}px;left:${Math.random()*100-20}%;top:${Math.random()*100}%;background:var(${c[k%6]});opacity:.16;transform:rotate(${Math.random()*80-40}deg)"></div>`}$('#bg').innerHTML=h}
+function nextDrop(){const n=new Date(),d=new Date(n);d.setDate(n.getDate()+((5-n.getDay()+7)%7||7));d.setHours(16,0,0,0);const h=Math.round((d-n)/36e5);return h>48?Math.round(h/24)+' days':h+' hours'}
+function hdr(){return `<div class="top"><span>The Family Mix</span><span>Edition #${EDITION}</span></div>`}
+
+function intro(){
+ if(askedEd<EDITION){return closed()}
+ const played=store('fm_e'+EDITION)||{};
+ app.innerHTML=hdr()+
+ (challenge?`<div class="banner" style="margin-top:18px">${esc(challenge.from)} got ${challenge.s}/5 this week. Your turn. 👀</div>`:'')+
+ `<h1>The<br><span>Family</span><br>Mix</h1>
+ <p class="lead">Five quick questions. Some for the grown-ups, some for the kids. Nobody gets them all without help from the other side.</p>
+ <div class="meta"><div>📼 2 Throwback</div><div>📱 2 Right Now</div><div>🤝 1 Everyone</div></div>
+ <h2 style="font-size:18px;margin-bottom:8px">Who's playing?</h2>
+ <div class="who">${WHO.map((w,k)=>`<button data-k="${k}"><b>${w[0]}</b>${w[1]}</button>`).join('')}</div>
+ <button class="btn rasp" id="go" disabled style="opacity:.5">Pick a player to start</button>
+ <p class="note">No download, no sign-up. We only save your scores on this phone.</p>`;
+ app.querySelectorAll('.who button').forEach(b=>b.onclick=()=>{
+  app.querySelectorAll('.who button').forEach(x=>x.classList.remove('on'));b.classList.add('on');me=WHO[b.dataset.k];
+  const g=$('#go');g.disabled=false;g.style.opacity=1;g.textContent=played[me[1]]!=null?`${me[1]} already played. Replay for fun`:`Let's go, ${me[1]}`});
+ $('#go').onclick=()=>{i=0;res=[];question()};
+}
+function closed(){
+ app.innerHTML=hdr()+`<h1 style="font-size:38px">This round<br><span>has closed</span></h1>
+ <p class="lead">That link was for an earlier edition. You can still play it for practice, but this week's round is the one that counts.</p>
+ <button class="btn rasp" id="cur">Play this week's round</button><button class="btn ghost" id="prac">Practice the old round</button>`;
+ $('#cur').onclick=()=>{history.replaceState(null,'',location.pathname);location.reload()};
+ $('#prac').onclick=()=>{toast('Practice mode: scores not counted');setTimeout(()=>{history.replaceState(null,'',location.pathname);location.reload()},900)};
+}
+function question(){
+ const q=ROUND[i],t=TAGS[q.tag];
+ app.innerHTML=hdr()+`<div class="prog">${ROUND.map((_,k)=>`<i class="${k<i?(res[k]?'ok':'bad'):''}"></i>`).join('')}</div>
+ <div class="q"><span class="pill ${t[2]}">${t[0]} ${t[1]}</span><h3>${q.q}</h3>
+ <div class="opts">${q.o.map((o,k)=>`<button data-k="${k}">${o}</button>`).join('')}</div>
+ <div class="fact" id="fact">${q.f}</div></div>
+ <button class="btn hide" id="nx">${i<4?'Next question':'See my score'}</button>`;
+ app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+  const k=+b.dataset.k, ok=k===q.a; res[i]=ok;
+  app.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(+x.dataset.k===q.a)x.classList.add('right')});
+  if(!ok)b.classList.add('wrong');
+  if(navigator.vibrate)navigator.vibrate(ok?20:[30,40,30]);
+  $('#fact').style.display='block';$('#nx').classList.remove('hide');
+ });
+ $('#nx').onclick=()=>{i++;i<5?question():result()};
+}
+function score(){return res.filter(Boolean).length}
+function by(tag){return ROUND.map((q,k)=>q.tag===tag?res[k]:null).filter(x=>x!==null)}
+function shareText(){
+ const line=(tag)=>{const t=TAGS[tag];return `${t[0]} ${t[1]} `+by(tag).map(x=>x?'✅':'❌').join('')};
+ return `The Family Mix #${EDITION} 🍬\n${line('throw')}\n${line('now')}\n${line('all')}\n${me[1]} got ${score()}/5. Your turn 👉`;
+}
+function link(){return `${location.origin}${location.pathname}?e=${EDITION}&from=${encodeURIComponent(me[1])}&s=${score()}`}
+function result(){
+ const s=score(), played=store('fm_e'+EDITION)||{}; played[me[1]]=s; store('fm_e'+EDITION,played);
+ const streak=(store('fm_streak')||0)+(store('fm_last')===EDITION?0:1); store('fm_streak',streak); store('fm_last',EDITION);
+ if(duel&&duel.p1){return duelResult(s)}
+ const msg=s===5?'Perfect round. Smug is allowed.':s>=3?'Solid. Now see if they can beat it.':'Time to call in the other generation.';
+ const row=(tag)=>{const t=TAGS[tag];return `<div class="row"><span>${t[0]} ${t[1]}</span><span class="dots">${by(tag).map(x=>`<span class="${x?'ok':''}"></span>`).join('')}</span></div>`};
+ const fam=Object.entries(played).sort((a,b)=>b[1]-a[1]);
+ app.innerHTML=hdr()+`<h2 style="margin-top:18px">${msg}</h2>
+ <div class="card"><small>Family Mix #${EDITION} · ${me[0]} ${me[1]}</small><div class="score">${s}/5</div>${row('throw')}${row('now')}${row('all')}</div>
+ ${challenge?`<div class="banner" style="margin-top:14px">${s>challenge.s?`You beat ${esc(challenge.from)} (${challenge.s}/5). Tell them. 😎`:s===challenge.s?`Dead heat with ${esc(challenge.from)}. Rematch next week.`:`${esc(challenge.from)} wins this one (${challenge.s}/5).`}</div>`:''}
+ <button class="btn rasp" id="share">Send to the family chat</button>
+ <button class="btn ghost" id="copy">Copy my result</button>
+ <button class="btn ghost" id="pass">Pass the phone 🔁</button>
+ <div class="table"><div><span>🏆 This phone's family table</span><span>🔥 ${streak} week streak</span></div>${fam.map(([n,v])=>`<div><span>${n}</span><span>${v}/5</span></div>`).join('')}</div>
+ <p class="next">Next mix drops Friday 4pm · in ${nextDrop()}</p>
+ <p class="note">Prototype for discussion. Sample questions only, all content subject to client approval.</p>`;
+ $('#share').onclick=async()=>{const text=shareText(),url=link();
+  if(navigator.share){try{await navigator.share({text:text+' '+url});return}catch(e){if(e.name==='AbortError')return}}
+  copy(text+'\n'+url)};
+ $('#copy').onclick=()=>copy(shareText()+'\n'+link());
+ $('#pass').onclick=()=>{duel={p1:{who:me,s}};me=null;intro();toast('Hand the phone over 👉')};
+}
+function duelResult(s){
+ const p1=duel.p1; duel=null;
+ const w=s===p1.s?'Draw! Tie-breaker next week.':(s>p1.s?me[1]:p1.who[1])+' takes the round!';
+ app.innerHTML=hdr()+`<h2 style="margin-top:18px">${w}</h2>
+ <div class="vs"><div>${p1.who[0]}<br>${p1.who[1]}<b>${p1.s}</b></div><strong>v</strong><div>${me[0]}<br>${me[1]}<b>${s}</b></div></div>
+ <button class="btn rasp" id="share">Send the result to the family chat</button>
+ <button class="btn ghost" id="again">Back to start</button>`;
+ $('#share').onclick=async()=>{const t=`The Family Mix #${EDITION} 🍬\n${p1.who[0]} ${p1.who[1]} ${p1.s} v ${s} ${me[1]} ${me[0]}\nThink you can beat us? 👉 ${location.origin+location.pathname}`;
+  if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}copy(t)};
+ $('#again').onclick=()=>{history.replaceState(null,'',location.pathname);intro()};
+}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied. Paste it in the family chat')).catch(()=>{prompt('Copy this:',t)})}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+blobs();intro();
+</script>
+</body>
+</html>
