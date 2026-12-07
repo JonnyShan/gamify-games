@@ -8,6 +8,10 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const T = window.THEME;
 const V3 = THREE.Vector3;
@@ -62,9 +66,25 @@ scene.fog = new THREE.Fog(0x1b2338, 170, 460);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.86);
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.5, 0.92);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+// broadcast finish: soft vignette, a touch of warmth in the highlights and fine grain
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      vec2 d = vUv - 0.5; float v = smoothstep(0.85, 0.25, length(d * vec2(1.0, 0.8)));
+      c.rgb *= mix(0.62, 1.0, v);
+      float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      c.rgb = mix(c.rgb, c.rgb * vec3(1.04, 1.0, 0.95), smoothstep(0.5, 1.0, l));
+      c.rgb = mix(vec3(l), c.rgb, 1.08);
+      float n = fract(sin(dot(vUv * 1000.0 + uTime, vec2(12.9898, 78.233))) * 43758.5453);
+      c.rgb += (n - 0.5) * 0.025;
+      gl_FragColor = c; }`,
+});
+composer.addPass(grade);
 let SW = 1, SH = 1;
 function resize() {
   const r = stage.getBoundingClientRect(); SW = r.width; SH = r.height;
@@ -354,6 +374,10 @@ const wall = (() => {
   }
   const lampMat = new THREE.MeshBasicMaterial({ map: canvasTex(lc), toneMapped: false, color: new THREE.Color(1.6, 1.6, 1.6), side: THREE.DoubleSide });
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a3f48, roughness: 0.7, metalness: 0.4 });
+  const UP_ = new V3(0, 1, 0);
+  const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: `varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float edge = pow(abs(dot(vN, vV)), 1.5); float a = 0.05 * edge * smoothstep(0.0, 0.6, vY) * vY; gl_FragColor = vec4(vec3(1.0, 0.96, 0.88) * a, a); }` });
   for (const f of [0.06, 0.2, 0.35, 0.65, 0.8, 0.94]) {
     const k = Math.floor(f * N), base = off(k, 52, upY(50));
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 26, 8), poleMat); pole.position.copy(base).setY(base.y + 13); scene.add(pole);
@@ -361,6 +385,11 @@ const wall = (() => {
     panel.position.copy(base).setY(base.y + 28); panel.lookAt(0, 0, -50); scene.add(panel);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xfff1d6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
     glow.scale.set(40, 40, 1); glow.position.copy(panel.position); scene.add(glow);
+    // a faint shaft of light down onto the field
+    const tgt = new V3(panel.position.x * 0.25, 0, -45 + (panel.position.z + 45) * 0.25), len = panel.position.distanceTo(tgt);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(4, 26, len, 24, 1, true), beamMat);
+    beam.position.copy(panel.position).lerp(tgt, 0.5); beam.quaternion.setFromUnitVectors(UP_, tgt.clone().sub(panel.position).normalize().negate());
+    scene.add(beam);
   }
 }
 function glowTex() {
@@ -459,6 +488,7 @@ class Body {
     };
     this._q = new THREE.Quaternion(); this._qh = new THREE.Quaternion(); this._e = new THREE.Euler();
     this._ik = { elbow: new V3(), end: new V3() };
+    this.J = { qHip: new THREE.Quaternion(), qTorso: new THREE.Quaternion(), qHead: new THREE.Quaternion(), shL: new V3(), shR: new V3(), handL: new V3(), handR: new V3(), footL: new V3(), footR: new V3(), knee: { L: new V3(), R: new V3() } };
     this.update();
   }
   seg(m, a, b) { const d = b.clone().sub(a), l = d.length(); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); m.scale.y = l; }
@@ -475,6 +505,7 @@ class Body {
     this.head.position.copy(headC);
     const hq = q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(P.headPitch, P.headYaw, 0)));
     this.head.quaternion.copy(hq);
+    this.J.qHip.copy(this._qh); this.J.qTorso.copy(q); this.J.qHead.copy(hq);
     this.hat.position.copy(headC).add(new V3(0, 0.03, 0).applyQuaternion(hq)); this.hat.quaternion.copy(hq);
     if (this.num) { this.num.position.copy(at(new V3(0, 0.33, -0.12))); this.num.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI)); }
     for (const [s, sx] of [["L", 1], ["R", -1]]) {
@@ -482,12 +513,13 @@ class Body {
       L["sh" + s].position.copy(sh);
       ik(sh, P["hand" + s], 0.29, 0.27, P["pole" + s], this._ik);
       this.seg(L["ua" + s], sh, this._ik.elbow); this.seg(L["fa" + s], this._ik.elbow, this._ik.end);
+      this.J["sh" + s].copy(sh); this.J["hand" + s].copy(this._ik.end);
       L["el" + s].position.copy(this._ik.elbow); L["ha" + s].position.copy(this._ik.end); L["ha" + s].quaternion.copy(q);
       const hip = P.hip.clone().add(new V3(sx * 0.1, -0.04, 0).applyQuaternion(this._qh));
       const knee = new V3(0, 0, 1).applyQuaternion(this._qh).add(new V3(sx * 0.15, 0.1, 0));
       ik(hip, P["foot" + s], 0.45, 0.45, knee, this._ik);
       this.seg(L["th" + s], hip, this._ik.elbow); this.seg(L["sn" + s], this._ik.elbow, this._ik.end);
-      L["kn" + s].position.copy(this._ik.elbow);
+      L["kn" + s].position.copy(this._ik.elbow); this.J["foot" + s].copy(this._ik.end); this.J.knee[s].copy(knee);
       const ft = L["ft" + s]; ft.rotation.set(0, P["footYaw" + s], 0);
       ft.position.copy(this._ik.end).add(new V3(0, -0.035, 0.06).applyEuler(ft.rotation));
     }
@@ -536,6 +568,7 @@ function makeBatter(num) {
   const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.015, 10), new THREE.MeshStandardMaterial({ color: 0x222222 })); knob.position.y = -0.065; bat.add(knob);
   batter.extra.add(bat);
   scene.add(batter.root);
+  attachHero(batter, "home");
   swingPose(0, 0);
 }
 // swing keys in the batter's frame: +Z toward the plate, +X toward the pitcher. G = grip, bat direction from yaw psi and elevation el
@@ -597,6 +630,115 @@ const fielders = Object.entries(FIELD_POS).map(([pos, at], i) => {
   return { pos, body: b, home: at.clone(), of: /F$/.test(pos), phase: Math.random() * 6 };
 });
 fielders.push({ pos: "P", body: pitcher, home: pitcher.root.position.clone(), of: false, isPitcher: true, phase: 0 });
+
+/* ---------------- 3D players: rigged models (Higgsfield, Meshy) puppeted by the joint rigs above ----------------
+ * Every Body keeps solving its pose as before; a model's bones are then turned so its limbs reach the same hands
+ * and feet, its hips, chest and head take the rig's turn. The simple solids hide once a model is on. */
+const heroEnv = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const HERO_FILES = { home: "assets/players/home.glb", rival: "assets/players/rival.glb" };
+const heroTpl = {}, heroes = [], heroWaiting = [];
+const _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _ha = new V3(), _hb = new V3(), _hd = new V3();
+function findBone(root, ...res) {
+  const bones = []; root.traverse((o) => { if (o.isBone) bones.push(o); });
+  for (const re of res) { const b = bones.find((o) => re.test(o.name.replace(/^mixamorig:?/i, ""))); if (b) return b; }
+  return null;
+}
+function setBoneWorldQ(bone, q) { bone.parent.getWorldQuaternion(_hq2).invert(); bone.quaternion.copy(_hq2.multiply(q)); bone.updateMatrixWorld(true); }
+function aimBone(bone, child, dir) {
+  bone.getWorldPosition(_ha); child.getWorldPosition(_hb); _hd.copy(_hb).sub(_ha).normalize();
+  _hq.setFromUnitVectors(_hd, dir); bone.getWorldQuaternion(_hq2); setBoneWorldQ(bone, _hq.multiply(_hq2));
+}
+const _rS = new V3(), _rE = new V3(), _rW = new V3(), _ru = new V3(), _rp = new V3(), _rd = new V3();
+function reach(a, f, e, T, pole, extra = 0) {          // two-bone IK on the model's own bone lengths
+  a.getWorldPosition(_rS); f.getWorldPosition(_rE); e.getWorldPosition(_rW);
+  const l1 = _rS.distanceTo(_rE), l2 = _rE.distanceTo(_rW) + extra;
+  _ru.copy(T).sub(_rS); let d = _ru.length(); _ru.divideScalar(d || 1); d = clamp(d, 0.05, l1 + l2 - 0.003);
+  const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+  _rp.copy(pole).addScaledVector(_ru, -pole.dot(_ru)).normalize();
+  _rd.copy(_ru).multiplyScalar(cosA).addScaledVector(_rp, sinA); aimBone(a, f, _rd);
+  f.getWorldPosition(_rE); aimBone(f, e, _rd.copy(T).sub(_rE).normalize());
+}
+function prepTemplate(gltf) {
+  const root = gltf.scene;
+  root.traverse((o) => {
+    if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false;
+    for (const m of [].concat(o.material)) { if (!m.isMeshStandardMaterial) continue; m.envMap = heroEnv; m.envMapIntensity = 0.3; m.roughness = Math.max(0.7, m.roughness); m.metalness = 0; m.color.setScalar(0.82); m.needsUpdate = true; }
+  });
+  // normalise: feet on the ground, 1.85 m tall, facing +Z
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root), hgt = box.max.y - box.min.y;
+  const sc = 1.85 / hgt; root.scale.multiplyScalar(sc); root.position.y -= box.min.y * sc;
+  const wrap = new THREE.Group(); wrap.add(root); return wrap;
+}
+function attachHero(body, kind) {
+  const tpl = heroTpl[kind]; if (!tpl) { heroWaiting.push([body, kind]); return; }
+  const root = SkeletonUtils.clone(tpl);
+  const B = {
+    hips: findBone(root, /^hips$/i, /pelvis/i), head: findBone(root, /^head$/i),
+    armL: findBone(root, /^left_?arm$/i), foreL: findBone(root, /^left_?fore_?arm$/i), handL: findBone(root, /^left_?hand$/i),
+    armR: findBone(root, /^right_?arm$/i), foreR: findBone(root, /^right_?fore_?arm$/i), handR: findBone(root, /^right_?hand$/i),
+    legL: findBone(root, /^left_?up_?leg$/i), shinL: findBone(root, /^left_?leg$/i), footL: findBone(root, /^left_?foot$/i),
+    legR: findBone(root, /^right_?up_?leg$/i), shinR: findBone(root, /^right_?leg$/i), footR: findBone(root, /^right_?foot$/i),
+  };
+  B.spine = B.hips && B.hips.children.find((c) => c.isBone && /spine/i.test(c.name));
+  const missing = Object.entries(B).filter(([, b]) => !b).map(([k]) => k);
+  if (missing.length) { console.warn("3D player: missing bones", missing); return; }
+  root.position.set(0, 0, 0); root.quaternion.identity(); root.updateMatrixWorld(true);
+  const rest = []; root.traverse((o) => { if (o.isBone) rest.push({ b: o, q: o.quaternion.clone(), p: o.position.clone() }); });
+  const restW = {}; for (const k of ["hips", "spine", "head", "footL", "footR", "handL", "handR"]) restW[k] = B[k].getWorldQuaternion(new THREE.Quaternion());
+  const hipsRest = B.hips.getWorldPosition(new V3()), ankleY = B.footL.getWorldPosition(new V3()).y;
+  scene.add(root);
+  const keep = new Set(); body.extra.traverse((o) => keep.add(o));
+  body.root.traverse((o) => { if (o.isMesh && !keep.has(o)) o.visible = false; });
+  heroes.push({ root, B, rest, restW, hipsRest, ankleY, body });
+}
+const _w = new V3(), _wq = new THREE.Quaternion(), _pole = new V3(), _yawQ = new THREE.Quaternion();
+function driveHero(h) {
+  const d = h.body, J = d.J, R = d.root;
+  R.updateMatrixWorld(true); R.getWorldQuaternion(_wq);
+  for (const r of h.rest) { r.b.quaternion.copy(r.q); r.b.position.copy(r.p); }
+  h.root.position.copy(R.getWorldPosition(_w)); h.root.quaternion.copy(_wq); h.root.updateMatrixWorld(true);
+  // hips follow the rig's pelvis height and turn
+  _ha.copy(h.hipsRest); _ha.y *= d.pose.hip.y / 0.93; _ha.x += d.pose.hip.x; _ha.z += d.pose.hip.z;
+  R.localToWorld(_ha); h.B.hips.parent.worldToLocal(_ha); h.B.hips.position.copy(_ha);
+  h.B.hips.updateMatrixWorld(true);
+  setBoneWorldQ(h.B.hips, _hq.copy(_wq).multiply(J.qHip).multiply(h.restW.hips));
+  setBoneWorldQ(h.B.spine, _hq.copy(_wq).multiply(J.qTorso).multiply(h.restW.spine));
+  for (const s of ["L", "R"]) {
+    // legs: ankle to the rig's foot, knee toward the rig's knee
+    _w.copy(J["foot" + s]); _w.y += h.ankleY - 0.08; R.localToWorld(_w);
+    _pole.copy(J.knee[s]).applyQuaternion(_wq);
+    reach(h.B["leg" + s], h.B["shin" + s], h.B["foot" + s], _w, _pole);
+    _yawQ.setFromAxisAngle(UP, d.pose["footYaw" + s]);
+    setBoneWorldQ(h.B["foot" + s], _hq.copy(_wq).multiply(_yawQ).multiply(h.restW["foot" + s]));
+  }
+  h.B.spine.updateMatrixWorld(true);
+  for (const s of ["L", "R"]) {
+    _w.copy(J["hand" + s]); R.localToWorld(_w);
+    _pole.copy(d.pose["pole" + s]).applyQuaternion(_wq);
+    reach(h.B["arm" + s], h.B["fore" + s], h.B["hand" + s], _w, _pole, 0.06);
+  }
+  setBoneWorldQ(h.B.head, _hq.copy(_wq).multiply(J.qHead).multiply(h.restW.head));
+}
+function heroTick() {
+  for (let i = heroes.length - 1; i >= 0; i--) {
+    const h = heroes[i];
+    if (!h.body.root.parent) { scene.remove(h.root); heroes.splice(i, 1); continue; }
+    h.root.visible = h.body.root.visible;
+    driveHero(h);
+  }
+}
+{
+  const loader = new GLTFLoader();
+  for (const [kind, url] of Object.entries(HERO_FILES)) {
+    loader.load(url, (g) => {
+      heroTpl[kind] = prepTemplate(g);
+      for (const [b, k] of heroWaiting.splice(0)) if (k === kind) attachHero(b, k); else heroWaiting.push([b, k]);
+    }, undefined, () => console.warn("3D player not loaded:", url));
+  }
+}
+
+fielders.forEach((f) => attachHero(f.body, "rival"));
 const faceTo = (obj, x, z) => { obj.rotation.y = Math.atan2(x - obj.position.x, z - obj.position.z); };
 
 // runners standing on base
@@ -605,7 +747,7 @@ function syncRunners() {
   for (let i = 0; i < 3; i++) {
     if (G.bases[i] && !runnersOnBase[i]) {
       const b = new Body({ ...homeKit, skin: SKINS[(i * 2 + 1) % SKINS.length], number: 10 + i * 7 });
-      scene.add(b.root); runnersOnBase[i] = b;
+      scene.add(b.root); runnersOnBase[i] = b; attachHero(b, "home");
     }
     if (!G.bases[i] && runnersOnBase[i]) { scene.remove(runnersOnBase[i].root); runnersOnBase[i] = null; }
     if (runnersOnBase[i]) {
@@ -651,7 +793,7 @@ function placeBall(p) {
 const sparks = (() => {
   const N = 600, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.35, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: glowTex(), toneMapped: false, sizeAttenuation: true }));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: glowTex(), toneMapped: false, sizeAttenuation: true }));
   pts.frustumCulled = false; scene.add(pts);
   const ps = []; let head = 0;
   function burst(at, n, speed, color, size = 1, grav = 9.8, life = 1.2) {
@@ -1146,6 +1288,7 @@ function camUpdate(dt, t) {
       if (play.sim.hr && play.t > play.sim.hr.t) k = 1.2;
     } else { wantPos = new V3(focus.x * 0.3, 12 + far * 0.2, 18 + focus.z * 0.25); wantLook = focus; k = 2.5; }
   } else { wantPos = CAM_BAT.pos.clone(); wantLook = CAM_BAT.look.clone(); k = G.phase === "between" ? 3 : 8; }
+  if (window.__camOverride) { wantPos = window.__camOverride.pos; wantLook = window.__camOverride.look; k = 50; }
   const a = 1 - Math.exp(-k * dt);
   cam.pos.lerp(wantPos, a); cam.look.lerp(wantLook, Math.min(1, a * 1.6));
   camera.position.copy(cam.pos);
@@ -1162,7 +1305,7 @@ function drawFx(t) {
     const z = TUNE.zone, a = project(new V3(-z.x, z.y1, 0)), b = project(new V3(z.x, z.y0, 0));
     g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 1.5; g.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
     if (pitch.t > 0) {
-      const c = project(pitch.tgt), s = clamp(1 - pitch.t / pitch.T, 0, 1), rr = (b.x - a.x) * 0.16;
+      const c = project(pitch.tgt), s = clamp(1 - pitch.t / pitch.T, 0, 1), rr = Math.abs(b.x - a.x) * 0.16;
       g.strokeStyle = `rgba(${getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb")},0.95)`;
       g.lineWidth = 2.5; g.beginPath(); g.arc(c.x, c.y, rr * (1 + s * 3), 0, Math.PI * 2); g.stroke();
       g.fillStyle = "rgba(255,255,255,0.9)"; g.beginPath(); g.arc(c.x, c.y, 3, 0, Math.PI * 2); g.fill();
@@ -1189,7 +1332,7 @@ function frame(now) {
   let dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (slowmo > 0) { slowmo -= dt; timeScale = 0.25; } else timeScale = 1;
   const sdt = dt * timeScale; simT += sdt;
-  crowdU.uTime.value = simT; excite.v = Math.max(0, excite.v - dt * 0.18); crowdU.uExcite.value = excite.v;
+  crowdU.uTime.value = simT; grade.uniforms.uTime.value = simT % 100; excite.v = Math.max(0, excite.v - dt * 0.18); crowdU.uExcite.value = excite.v;
   timer -= sdt;
 
   switch (G.phase) {
@@ -1247,6 +1390,7 @@ function frame(now) {
   }
   if (play && play.t > 0 && G.phase === "run") ball.rotation.x += sdt * 30;
   { const dcam = camera.position.distanceTo(ball.position); ball.scale.setScalar(Math.max(1, dcam / 14)); }
+  heroTick();
   updateTrail(); sparks.update(sdt);
   camUpdate(dt, simT);
   drawFx(nowS());
