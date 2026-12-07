@@ -46,6 +46,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 .total{font-size:22px;font-weight:900;margin-top:6px}
 .medal{font-size:28px;font-weight:900;color:var(--gold);text-shadow:0 3px 0 var(--ink)}
 .best{opacity:.85;font-weight:700}
+.courses{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px}
+.course{display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 16px;border-radius:16px;background:var(--hot);color:#fff;text-align:left;box-shadow:0 5px 0 #B33A16}
+.course:active{transform:translateY(3px);box-shadow:0 2px 0 #B33A16}
+.course span{display:flex;flex-direction:column;line-height:1.2}
+.course b{font-size:21px;font-weight:900}.course small{font-size:13px;opacity:.92}.course em{font-style:normal;font-size:12px;font-weight:800;opacity:.85;margin-top:2px}
+.mark{flex:none;width:28px;height:28px;border:3px solid #fff}
+.mark.blue{background:var(--blue);border-radius:50%}
+.mark.black{background:#111;transform:rotate(45deg) scale(.85)}
 </style>
 </head>
 <body>
@@ -80,8 +88,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
       <li>Swipe <b>up</b> on the snow to hop.</li>
     </ul>
   </div>
-  <button class="big" id="go">DROP IN</button>
-  <div class="best" id="bestTitle"></div>
+  <div class="courses">
+    <button class="course" id="go" data-id="pine"><i class="mark blue"></i><span><b>Pine Valley</b><small>Blue run, 2.0 km, wide and flowing</small><em id="best-pine"></em></span></button>
+    <button class="course" id="go2" data-id="ridge"><i class="mark black"></i><span><b>Black Ridge</b><small>Black run, 2.4 km, steep, tight, 7 kickers</small><em id="best-ridge"></em></span></button>
+  </div>
   <div style="font-size:12px;opacity:.7">Keys: arrows steer, space hops, arrows in the air for tricks</div>
 </div>
 
@@ -93,10 +103,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 
 <div id="results" class="screen hidden">
   <div class="logo" style="font-size:44px">FINISH</div>
+  <div class="best" id="resCourse"></div>
   <div class="medal" id="medal"></div>
   <div class="card" id="breakdown"></div>
   <div class="best" id="bestRes"></div>
   <button class="big" id="again">RIDE AGAIN</button>
+  <button class="ghost" id="change">CHANGE RUN</button>
 </div>
 
 <script type="module" src="./js/game.js"></script>

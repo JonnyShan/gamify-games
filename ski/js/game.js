@@ -3,9 +3,6 @@ import * as THREE from '../vendor/three.module.min.js';
 
 // ---------- tunables (all gameplay numbers live here) ----------
 const T = {
-  seed: 20261207,
-  courseLen: 2000, pisteW: 28, fenceU: 44,
-  slope: 0.36,             // terrain drop per metre downhill
   g: 9.8, airG: 20,
   drag: 0.0036, tuckDrag: 0.0027, fric: 0.25,
   carveBrake: 0.05, steerMax: 1.15, steerRate: 3.4,
@@ -14,25 +11,41 @@ const T = {
   spinRate: Math.PI * 2 / 0.42, flipRate: Math.PI * 2 / 0.55,
   treeR: 0.7, closeR: 2.1,
   startV: 3, respawnV: 9, minV: 2,
-  gateHalf: 2.6, gateStart: 140, gateEvery: 70,
-  ramps: [380, 760, 1100, 1450, 1780], rampLen: 8, rampH: 2.2, rampW: 7,
-  par: 100, timeBonus: 120, missPenalty: 2,
-  medals: { gold: 14000, silver: 9000, bronze: 5000 },
+  gateHalf: 2.6, rampLen: 8, rampH: 2.2, rampW: 7,
+  timeBonus: 120, missPenalty: 2,
 };
+// per-run values, copied into T when a run is picked
+const COURSES = [
+  { id: 'pine', name: 'Pine Valley', grade: 'Blue run', p: {
+    seed: 20261207, courseLen: 2000, pisteW: 28, fenceU: 44, slope: 0.36,
+    amp: [22, 11, 4], per: [170, 61, 33], forestStep: 2.4,
+    gateStart: 140, gateEvery: 70, gateOff: [4.5, 8],
+    islandStart: 250, islandGap: [45, 75], islandMax: 3,
+    ramps: [380, 760, 1100, 1450, 1780], par: 100,
+    medals: { gold: 14000, silver: 9000, bronze: 5000 } } },
+  { id: 'ridge', name: 'Black Ridge', grade: 'Black run', p: {
+    seed: 7741, courseLen: 2400, pisteW: 22, fenceU: 38, slope: 0.42,
+    amp: [30, 16, 7], per: [150, 52, 27], forestStep: 2.0,
+    gateStart: 120, gateEvery: 55, gateOff: [4, 7],
+    islandStart: 160, islandGap: [25, 45], islandMax: 4,
+    ramps: [300, 620, 900, 1180, 1500, 1800, 2150], par: 105,
+    medals: { gold: 22000, silver: 15000, bronze: 8000 } } },
+];
+Object.assign(T, COURSES[0].p);
 
 // ---------- seeded RNG ----------
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const rng = mulberry32(T.seed);
+let rng = mulberry32(1);
 const rr = (a, b) => a + (b - a) * rng();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---------- course shape ----------
-const HW = T.pisteW / 2;
-function cx(s) { return 22 * Math.sin(s / 170) + 11 * Math.sin(s / 61 + 1.3) + 4 * Math.sin(s / 33 + 0.4); }
-function cdx(s) { return 22 / 170 * Math.cos(s / 170) + 11 / 61 * Math.cos(s / 61 + 1.3) + 4 / 33 * Math.cos(s / 33 + 0.4); }
+let HW = 14;
+function cx(s) { const a = T.amp, p = T.per; return a[0] * Math.sin(s / p[0]) + a[1] * Math.sin(s / p[1] + 1.3) + a[2] * Math.sin(s / p[2] + 0.4); }
+function cdx(s) { const a = T.amp, p = T.per; return a[0] / p[0] * Math.cos(s / p[0]) + a[1] / p[1] * Math.cos(s / p[1] + 1.3) + a[2] / p[2] * Math.cos(s / p[2] + 0.4); }
 
-const ramps = T.ramps.map(s => ({ s, x: cx(s) + rr(-5, 5), w: T.rampW, len: T.rampLen, h: T.rampH }));
+let ramps = [];
 
 function baseGround(s, x) {
   const u = x - cx(s), a = Math.abs(u);
@@ -84,19 +97,46 @@ Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near:
 sun.shadow.bias = -0.0015;
 scene.add(sun, sun.target);
 
-// ---------- terrain ----------
 function canvasTex(w, h, draw, repeat = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   t.anisotropy = 4; return t;
 }
+const gm = {
+  red: new THREE.MeshLambertMaterial({ color: 0xe8342b, side: THREE.DoubleSide }),
+  blue: new THREE.MeshLambertMaterial({ color: 0x1e6bff, side: THREE.DoubleSide }),
+  gold: new THREE.MeshLambertMaterial({ color: 0xffc93c, side: THREE.DoubleSide, emissive: 0x664400 }),
+  grey: new THREE.MeshLambertMaterial({ color: 0x9aa4b0, side: THREE.DoubleSide }),
+  pole: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+};
+const S0 = -80, DS = 3;
+let S1 = 0, trees = [], gates = [];
+function setGate(g, mat) { g.flags.forEach(f => (f.material = mat)); }
+const worlds = {};
+let course = COURSES[0];
+function selectCourse(id) {
+  course = COURSES.find(c => c.id === id) || COURSES[0];
+  Object.assign(T, course.p); HW = T.pisteW / 2;
+  for (const w of Object.values(worlds)) w.group.visible = false;
+  if (!worlds[course.id]) {
+    rng = mulberry32(T.seed);
+    ramps = T.ramps.map(s => ({ s, x: cx(s) + rr(-5, 5), w: T.rampW, len: T.rampLen, h: T.rampH }));
+    const group = buildWorld(); scene.add(group);
+    worlds[course.id] = { group, ramps, trees, gates, S1 };
+  }
+  ({ ramps, trees, gates, S1 } = worlds[course.id]);
+  worlds[course.id].group.visible = true;
+}
+function buildWorld() {
+const world = new THREE.Group();
+// ---------- terrain ----------
 const cordTex = canvasTex(32, 32, (g) => {
   g.fillStyle = '#f2f7fd'; g.fillRect(0, 0, 32, 32);
   g.fillStyle = '#dde8f4'; for (let x = 0; x < 32; x += 4) g.fillRect(x, 0, 1, 32);
 });
 
-const S0 = -80, S1 = T.courseLen + 260, DS = 3;
+S1 = T.courseLen + 260;
 function buildStrip(us, mat, colorFn, uvFn) {
   const rows = Math.floor((S1 - S0) / DS) + 1, cols = us.length;
   const pos = new Float32Array(rows * cols * 3), col = new Float32Array(rows * cols * 3), uv = new Float32Array(rows * cols * 2);
@@ -120,7 +160,7 @@ function buildStrip(us, mat, colorFn, uvFn) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m); return m;
+  const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; world.add(m); return m;
 }
 {
   const pisteUs = []; for (let i = 0; i <= 10; i++) pisteUs.push(-HW + i * T.pisteW / 10);
@@ -148,7 +188,7 @@ function ribbon(u, width, mat, { vertical = false, y = 0.04, step = 3, from = S0
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, mat); scene.add(m); return m;
+  const m = new THREE.Mesh(geo, mat); world.add(m); return m;
 }
 const edgeMat = new THREE.MeshBasicMaterial({ color: 0x1e7bff, polygonOffset: true, polygonOffsetFactor: -2 });
 ribbon(-HW, 0.35, edgeMat); ribbon(HW, 0.35, edgeMat);
@@ -183,7 +223,7 @@ function treeGeometry() {
 }
 const treeGeo = treeGeometry();
 const treeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-const trees = [];       // collidable: {s,x,r,h}
+trees = [];
 const CHUNK = 100;
 const treeChunks = new Map();
 function addTree(s, x, sc, collide) {
@@ -193,7 +233,7 @@ function addTree(s, x, sc, collide) {
   if (collide) trees.push({ s, x, r: T.treeR * sc, h: 5 * sc, passed: false });
 }
 // forest either side of the piste
-for (let s = S0 + 10; s < S1 - 20; s += 2.4) {
+for (let s = S0 + 10; s < S1 - 20; s += T.forestStep) {
   for (const side of [-1, 1]) {
     for (let n = 0; n < 2; n++) {
       const u = side * (HW + 3 + Math.pow(rng(), 1.5) * 85);
@@ -203,18 +243,18 @@ for (let s = S0 + 10; s < S1 - 20; s += 2.4) {
   }
 }
 // tree islands on the piste, kept clear of gates and kickers
-const gates = [];
+gates = [];
 {
   let side = 1;
   for (let s = T.gateStart; s < T.courseLen - 80; s += T.gateEvery) {
     if (ramps.some(r => Math.abs(r.s - s) < 45)) continue;
-    const off = side * rr(4.5, 8); side = -side;
+    const off = side * rr(T.gateOff[0], T.gateOff[1]); side = -side;
     gates.push({ s, x: cx(s) + off, red: gates.length % 2 === 0, state: 0 });
   }
-  for (let s = 170; s < T.courseLen - 60; s += rr(40, 70)) {
+  for (let s = T.islandStart; s < T.courseLen - 60; s += rr(T.islandGap[0], T.islandGap[1])) {
     if (ramps.some(r => s > r.s - 35 && s < r.s + 25)) continue;
     if (gates.some(g => Math.abs(g.s - s) < 14)) continue;
-    const n = 1 + Math.floor(rng() * 3), base = cx(s) + rr(-HW + 4, HW - 4);
+    const n = 1 + Math.floor(rng() * T.islandMax), base = cx(s) + rr(-HW + 4, HW - 4);
     for (let i = 0; i < n; i++) addTree(s + rr(-3, 3), clamp(base + rr(-3, 3), cx(s) - HW + 2, cx(s) + HW - 2), rr(0.7, 1.05), true);
   }
 }
@@ -227,18 +267,11 @@ trees.sort((a, b) => a.s - b.s);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.rot); v.set(t.x, baseGround(t.s, t.x) - 0.1, -t.s); sc.setScalar(t.sc);
       m4.compose(v, q, sc); im.setMatrixAt(i, m4); col.setScalar(t.tint); im.setColorAt(i, col);
     });
-    im.computeBoundingSphere(); scene.add(im);
+    im.computeBoundingSphere(); world.add(im);
   }
 }
 
 // ---------- gates ----------
-const gm = {
-  red: new THREE.MeshLambertMaterial({ color: 0xe8342b, side: THREE.DoubleSide }),
-  blue: new THREE.MeshLambertMaterial({ color: 0x1e6bff, side: THREE.DoubleSide }),
-  gold: new THREE.MeshLambertMaterial({ color: 0xffc93c, side: THREE.DoubleSide, emissive: 0x664400 }),
-  grey: new THREE.MeshLambertMaterial({ color: 0x9aa4b0, side: THREE.DoubleSide }),
-  pole: new THREE.MeshLambertMaterial({ color: 0xffffff }),
-};
 {
   const poleG = new THREE.CylinderGeometry(0.045, 0.045, 1.9, 6); poleG.translate(0, 0.95, 0);
   const flagG = new THREE.PlaneGeometry(1.0, 0.7);
@@ -246,18 +279,18 @@ const gm = {
     g.flags = [];
     for (const side of [-1, 1]) {
       const px = g.x + side * T.gateHalf, py = baseGround(g.s, px);
-      for (const d of [0, 1.05]) { const p = new THREE.Mesh(poleG, gm.pole); p.position.set(px - side * d, py, -g.s); scene.add(p); }
+      for (const d of [0, 1.05]) { const p = new THREE.Mesh(poleG, gm.pole); p.position.set(px - side * d, py, -g.s); world.add(p); }
       const f = new THREE.Mesh(flagG, g.red ? gm.red : gm.blue);
-      f.position.set(px - side * 0.525, py + 1.4, -g.s); scene.add(f); g.flags.push(f);
+      f.position.set(px - side * 0.525, py + 1.4, -g.s); world.add(f); g.flags.push(f);
     }
   }
 }
-function setGate(g, mat) { g.flags.forEach(f => (f.material = mat)); }
 
 // ---------- kickers ----------
 {
   const mat = new THREE.MeshLambertMaterial({ color: 0xbcd8f5 });
   const lipMat = new THREE.MeshLambertMaterial({ color: 0xff5a2b });
+  const coneG = new THREE.ConeGeometry(0.3, 0.7, 8);
   for (const r of ramps) {
     const s0 = r.s - r.len, xl = r.x - r.w / 2, xr = r.x + r.w / 2;
     const P = (s, x, up) => [x, baseGround(s, x) + up, -s];
@@ -265,12 +298,13 @@ function setGate(g, mat) { g.flags.forEach(f => (f.material = mat)); }
     const ls = P(s0, xl, -0.3), rs = P(s0, xr, -0.3);
     const tris = [bl, tl, br, br, tl, tr, tl, fl, tr, tr, fl, fr, ls, fl, tl, ls, tl, bl, rs, br, tr, rs, tr, fr];
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3)); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; world.add(m);
+    for (const x of [xl, xr]) { const cone = new THREE.Mesh(coneG, lipMat); cone.position.set(x, baseGround(s0 - 1.5, x) + 0.35, -(s0 - 1.5)); world.add(cone); }
     const lip = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.12, 0.25), lipMat);
-    lip.position.set(r.x, baseGround(r.s, r.x) + r.h + 0.02, -r.s + 0.12); scene.add(lip);
+    lip.position.set(r.x, baseGround(r.s, r.x) + r.h + 0.02, -r.s + 0.12); world.add(lip);
     for (const x of [xl - 0.6, xr + 0.6]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), gm.pole); pole.position.set(x, baseGround(r.s, x) + 1.3, -r.s); scene.add(pole);
-      const fl2 = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5), lipMat); fl2.position.set(x + (x < r.x ? 0.4 : -0.4), baseGround(r.s, x) + 2.3, -r.s); scene.add(fl2);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), gm.pole); pole.position.set(x, baseGround(r.s, x) + 1.3, -r.s); world.add(pole);
+      const fl2 = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5), lipMat); fl2.position.set(x + (x < r.x ? 0.4 : -0.4), baseGround(r.s, x) + 2.3, -r.s); world.add(fl2);
     }
   }
 }
@@ -282,9 +316,9 @@ function textTex(text, bg, fg, w = 512, h = 96) {
 function arch(s, text, bg) {
   const x = cx(s), y = baseGround(s, x);
   const pm = new THREE.MeshLambertMaterial({ color: 0x0e2a47 });
-  for (const side of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), pm); p.position.set(x + side * (HW + 0.5), baseGround(s, x + side * HW) + 3, -s); scene.add(p); }
+  for (const side of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), pm); p.position.set(x + side * (HW + 0.5), baseGround(s, x + side * HW) + 3, -s); world.add(p); }
   const b = new THREE.Mesh(new THREE.PlaneGeometry(T.pisteW + 1.6, 2.2), new THREE.MeshBasicMaterial({ map: textTex(text, bg, '#ffffff'), side: THREE.DoubleSide }));
-  b.position.set(x, y + 6.2, -s); scene.add(b);
+  b.position.set(x, y + 6.2, -s); world.add(b);
 }
 arch(-2, 'POWDER RUN', '#0e2a47');
 arch(T.courseLen, 'FINISH', '#ff5a2b');
@@ -296,7 +330,7 @@ arch(T.courseLen, 'FINISH', '#ff5a2b');
   for (let s = T.courseLen - 140; s < T.courseLen + 60; s += 1.1) for (const side of [-1, 1]) for (let r = 0; r < 2; r++) list.push({ s: s + rr(-0.3, 0.3), x: cx(s) + side * (HW + 3 + r * 0.9 + rr(0, 0.4)) });
   const im = new THREE.InstancedMesh(geo, mat, list.length), m4 = new THREE.Matrix4(), c = new THREE.Color();
   list.forEach((p, i) => { m4.makeTranslation(p.x, baseGround(p.s, p.x), -p.s); im.setMatrixAt(i, m4); im.setColorAt(i, c.setHex(colors[i % colors.length])); });
-  im.computeBoundingSphere(); scene.add(im);
+  im.computeBoundingSphere(); world.add(im);
   // a crowd barrier
   ribbon(-HW - 2, 1.0, new THREE.MeshLambertMaterial({ color: 0x1e7bff, side: THREE.DoubleSide }), { vertical: true, from: T.courseLen - 140, to: T.courseLen + 60 });
   ribbon(HW + 2, 1.0, new THREE.MeshLambertMaterial({ color: 0x1e7bff, side: THREE.DoubleSide }), { vertical: true, from: T.courseLen - 140, to: T.courseLen + 60 });
@@ -305,9 +339,12 @@ arch(T.courseLen, 'FINISH', '#ff5a2b');
   for (let i = 0; i < 18; i++) {
     const s = T.courseLen + rr(30, 240), side = rng() < 0.5 ? -1 : 1, x = cx(s) + side * rr(HW + 8, 70), y = baseGround(s, x);
     const w = rr(5, 9), d = rr(5, 8), h = rr(3, 5);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wall); b.position.set(x, y + h / 2, -s); scene.add(b);
-    const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.6, 4), roof); r.rotation.y = Math.PI / 4; r.position.set(x, y + h + 1.3, -s); scene.add(r);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wall); b.position.set(x, y + h / 2, -s); world.add(b);
+    const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.6, 4), roof); r.rotation.y = Math.PI / 4; r.position.set(x, y + h + 1.3, -s); world.add(r);
   }
+}
+
+return world;
 }
 
 // ---------- distant mountains (follow the camera, no fog) ----------
@@ -474,11 +511,10 @@ function pop(text, cls = '') {
   setTimeout(() => d.remove(), 1300);
 }
 const fmtTime = t => { const m = Math.floor(t / 60), s = t - m * 60; return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0'); };
-const BEST_KEY = 'powderRun.best';
-const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
-const setBest = v => { try { localStorage.setItem(BEST_KEY, String(v)); } catch { /* private mode */ } };
-function showBest() { const b = getBest(); $('bestTitle').textContent = b ? `Best score: ${b.toLocaleString()}` : ''; }
-showBest();
+const bestKey = id => id === 'pine' ? 'powderRun.best' : 'powderRun.best.' + id;
+const getBest = (id = course.id) => { try { return +localStorage.getItem(bestKey(id)) || 0; } catch { return 0; } };
+const setBest = v => { try { localStorage.setItem(bestKey(course.id), String(v)); } catch { /* private mode */ } };
+function showBest() { for (const c of COURSES) { const b = getBest(c.id), el = $('best-' + c.id); if (el) el.textContent = b ? `Best ${b.toLocaleString()}` : 'No score yet'; } }
 
 // ---------- input ----------
 const input = { steer: 0, keyL: false, keyR: false, keyDown: false, touchSteer: 0, queue: [] };
@@ -648,6 +684,7 @@ function step(dt) {
     G.v = Math.max(T.minV, G.v + a * dt);
     G.s += G.v * Math.cos(G.th) * dt; G.x += G.v * Math.sin(G.th) * dt;
     G.y = ground(G.s, G.x);
+    if (!G.kickHint) { const r = ramps.find(r => r.s - G.s > 0 && r.s - G.s < 70); if (r) { G.kickHint = true; pop('KICKER AHEAD', 'small'); pop('Swipe in the air for tricks', 'small'); } }
     // kicker lip
     for (const r of ramps) {
       if (prevS <= r.s && G.s > r.s && Math.abs(G.x - r.x) < r.w / 2) { launch(T.kick * G.v + T.kickAdd); pop('SEND IT!', 'small'); }
@@ -695,7 +732,7 @@ function step(dt) {
   for (let i = lo; i < trees.length && trees[i].s < G.s + 2; i++) {
     const t = trees[i], dx = Math.abs(G.x - t.x), ds = Math.abs(G.s - t.s);
     const above = G.y - ground(t.s, t.x);
-    if (dx < t.r + 0.25 && ds < t.r + 0.3 && above < t.h * 0.85) { crash('TIMBER!'); t.passed = true; return; }
+    if (dx < t.r + 0.1 && ds < t.r + 0.2 && above < t.h * 0.85) { crash('TIMBER!'); t.passed = true; return; }
     if (!t.passed && prevS < t.s && G.s >= t.s) {
       t.passed = true;
       if (dx < T.closeR + t.r && G.invuln <= 0 && above < 2) { const pts = Math.round(50 * mult()); addScore(pts); G.closePts += pts; sfx.close(); pop(`CLOSE CALL +${pts}`, 'small'); }
@@ -715,6 +752,7 @@ function finish() {
   if (isBest) setBest(final);
   const medal = final >= T.medals.gold ? 'GOLD' : final >= T.medals.silver ? 'SILVER' : final >= T.medals.bronze ? 'BRONZE' : '';
   $('medal').textContent = medal ? `${medal} MEDAL` : 'KEEP SHREDDING';
+  $('resCourse').textContent = `${course.name}, ${course.grade}`;
   const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
   $('breakdown').innerHTML =
     row('Time', `${fmtTime(G.time)}${G.penalty ? ` +${G.penalty}s` : ''}`) +
@@ -744,8 +782,9 @@ function setMode(m) {
 }
 function start() { initAudio(); newRun(); setMode('play'); ui.hint.style.opacity = 1; setTimeout(() => (ui.hint.style.opacity = 0), 6000); }
 function togglePause() { if (mode === 'play') setMode('paused'); else if (mode === 'paused') setMode('play'); }
-$('go').onclick = start;
+document.querySelectorAll('.course').forEach(b => (b.onclick = () => { selectCourse(b.dataset.id); start(); }));
 $('again').onclick = start;
+$('change').onclick = () => setMode('title');
 $('restart').onclick = start;
 $('resume').onclick = () => setMode('play');
 $('pause').onclick = togglePause;
@@ -850,6 +889,8 @@ function titleCam(t) {
   sun.position.set(x + 6, ground(s, x) + 18, -s + 8); sun.target.position.set(x, ground(s, x), -s);
 }
 
+selectCourse('pine');
+showBest();
 newRun();
 let last = performance.now(), acc = 0;
 const FIXED = 1 / 120;
@@ -871,4 +912,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // test hook
-window.__powder = { get state() { return G; }, get mode() { return mode; }, T, gates, ramps, trees, start, input };
+window.__powder = { get state() { return G; }, get mode() { return mode; }, T, get gates() { return gates; }, get ramps() { return ramps; }, get trees() { return trees; }, start, input, selectCourse };
