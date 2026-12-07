@@ -49,6 +49,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 .total{font-size:22px;font-weight:900;margin-top:6px}
 .medal{font-size:28px;font-weight:900;color:var(--gold);text-shadow:0 3px 0 var(--ink)}
 .best{opacity:.85;font-weight:700}
+.card{font-size:14px;padding:12px 16px}
+.conds{display:flex;gap:6px;width:100%;max-width:360px}
+.cond{flex:1;min-height:56px;border-radius:12px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);color:#fff;font-weight:800;font-size:14px}
+.cond.on{background:#fff;color:var(--ink);border-color:#fff}
+#split{position:absolute;left:50%;transform:translateX(-50%);top:calc(98px + var(--safe-t));font-weight:900;font-size:22px;padding:2px 12px;border-radius:8px;color:#fff}
+#split.ahead{background:#2bb673}#split.behind{background:#e8342b}
+#ghostChip{position:absolute;right:10px;top:calc(98px + var(--safe-t));font-size:11px;background:#9fe0ff;color:var(--ink)}
+#comboBox{position:absolute;left:50%;transform:translateX(-50%);top:26%;background:var(--gold);color:var(--ink);font-weight:900;font-size:18px;padding:4px 14px;border-radius:10px;white-space:nowrap;box-shadow:0 3px 0 rgba(14,42,71,.4)}
+#bal{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(90px + var(--safe-b));width:60%;max-width:280px;height:14px;border-radius:7px;background:linear-gradient(90deg,#e8342b,#ffc93c 30%,#2bb673 45%,#2bb673 55%,#ffc93c 70%,#e8342b);box-shadow:0 2px 6px rgba(14,42,71,.3)}
+#balDot{position:absolute;top:-5px;width:6px;height:24px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 0 2px var(--ink)}
 .courses{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px}
 .course{display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 16px;border-radius:16px;background:var(--hot);color:#fff;text-align:left;box-shadow:0 5px 0 #B33A16}
 .course:active{transform:translateY(3px);box-shadow:0 2px 0 #B33A16}
@@ -72,6 +82,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
     <div class="chip" id="time">00:00.0</div>
   </div>
   <div id="progbar"><div id="progfill"></div></div>
+  <div id="split" class="hidden"></div>
+  <div class="chip hidden" id="ghostChip">GHOST ON</div>
+  <div id="comboBox" class="hidden"></div>
+  <div id="bal" class="hidden"><div id="balDot"></div></div>
   <div id="pops"></div>
   <div id="warn" class="hidden">BACK TO THE PISTE</div>
   <div id="hint">Drag left or right to carve</div>
@@ -87,16 +101,21 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
     <ul>
       <li><b>Drag</b> left or right to carve. Let go to tuck and go faster.</li>
       <li><b>Ski through the gates</b> to build your streak multiplier.</li>
-      <li><b>Dodge the trees.</b> Skim past them for close-call points.</li>
+      <li><b>Dodge the trees.</b> Skim past them and overtake the other skiers for bonus points.</li>
+      <li><b>Slide the boxes and rails.</b> Steer to keep your balance. Tricks and slides chain into a combo until you touch snow.</li>
+      <li>Gentle turns hold speed, hard turns skid. Swipe <b>down</b> to hockey stop.</li>
       <li><b>Hit the kickers.</b> In the air swipe <b>left/right</b> to spin, <b>up</b> to flip, <b>down</b> to grab. Land straight!</li>
-      <li>Swipe <b>up</b> on the snow to hop.</li>
+      <li>Swipe <b>up</b> to hop. Beat your <b>ghost</b> from your fastest run.</li>
     </ul>
+  </div>
+  <div class="conds">
+    <button class="cond" data-c="morning">Morning</button><button class="cond" data-c="sunset">Sunset</button><button class="cond" data-c="storm">Storm</button><button class="cond" data-c="night">Night</button>
   </div>
   <div class="courses">
     <button class="course" id="go" data-id="pine"><i class="mark blue"></i><span><b>Pine Valley</b><small>Blue run, 2.0 km, wide and flowing</small><em id="best-pine"></em></span></button>
     <button class="course" id="go2" data-id="ridge"><i class="mark black"></i><span><b>Black Ridge</b><small>Black run, 2.4 km, steep, tight, 7 kickers</small><em id="best-ridge"></em></span></button>
   </div>
-  <div style="font-size:12px;opacity:.7">Keys: arrows steer, space hops, arrows in the air for tricks</div>
+  <div style="font-size:12px;opacity:.7">Keys: arrows steer, space hops, down stops, arrows in the air for tricks</div>
 </div>
 
 <div id="paused" class="screen hidden">
