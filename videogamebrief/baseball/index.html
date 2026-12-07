@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0e0e0e" />
+<title>Livewire Baseball</title>
+<meta name="robots" content="noindex, nofollow">
+<script src="theme.js"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Saira:wght@400;600&display=swap">
+<style>
+  /* Layout: full-bleed WebGL night ballpark; scorebug top-left, base diamond top-right, prompts at the thumb */
+  :root {
+    --night: #0e0e0e; --ink: #f1f1f1; --muted: #a3a3a3;
+    --panel: rgba(22, 22, 22, .86); --line: rgba(241, 241, 241, .2);
+    --gold: #1f82d0; --gold-deep: #145a91; --on-accent: #ffffff; --accent-rgb: 31,130,208; --you: #1f82d0;
+    --good: #3ddc84; --warn: #ffb020; --bad: #ff4f5e;
+    --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+    --body: "Saira", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--night); color:var(--ink);
+    font-family:var(--body); user-select:none; -webkit-user-select:none; touch-action:none; overscroll-behavior:none; }
+  #stage { position:fixed; inset:0; transform:translateZ(0); overflow:hidden; background:var(--night); container-type:size; }
+  html.desk body { background:radial-gradient(ellipse at 50% 35%, #2a2a2a 0%, var(--night) 72%); }
+  html.desk #stage { top:2vh; bottom:2vh; left:50%; right:auto; width:min(96vw, 50vh); transform:translateX(-50%);
+    border-radius:20px; box-shadow:0 0 0 1px rgba(255,255,255,.1), 0 30px 90px rgba(0,0,0,.65); }
+  #game { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+  button { font-family:var(--display); cursor:pointer; }
+  button:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+
+  /* ---------- scorebug ---------- */
+  #hud { position:fixed; top:calc(env(safe-area-inset-top, 0px) + 12px); left:12px; right:12px; z-index:10;
+    display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; }
+  .bug { display:flex; align-items:stretch; background:var(--panel); border-radius:5px; overflow:hidden;
+    box-shadow:0 8px 24px rgba(0,0,0,.35); font-family:var(--display); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .bug .team { display:flex; align-items:center; padding:0 10px; background:var(--you); color:var(--on-accent);
+    font-weight:800; letter-spacing:.08em; font-size:15px; }
+  .bug .score { padding:2px 10px 0; font-size:30px; font-weight:800; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .bug .cell { display:flex; flex-direction:column; justify-content:center; padding:0 9px; border-left:1px solid var(--line);
+    color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.1em; line-height:1.15; }
+  .bug .cell b { color:var(--ink); font-size:17px; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
+  .bug .tgt { background:rgba(var(--accent-rgb),.14); }
+  .bug .tgt b { color:var(--gold); }
+  .outs { display:flex; gap:4px; margin-top:2px; }
+  .outs i { width:9px; height:9px; border-radius:50%; border:1.5px solid var(--muted); }
+  .outs i.on { background:var(--bad); border-color:var(--bad); }
+  #diamond { width:64px; height:64px; background:var(--panel); border-radius:8px; padding:6px; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  #diamond rect { fill:rgba(255,255,255,.12); stroke:rgba(255,255,255,.55); stroke-width:1.5; }
+  #diamond rect.on { fill:var(--gold); stroke:#fff; }
+  #pitchInfo { position:fixed; right:12px; top:calc(env(safe-area-inset-top, 0px) + 86px); z-index:10; pointer-events:none;
+    font:800 14px var(--display); letter-spacing:.08em; background:var(--panel); padding:4px 9px; border-radius:4px;
+    text-transform:uppercase; opacity:0; transition:opacity .25s; text-align:right; }
+  #pitchInfo.on { opacity:1; }
+  #pitchInfo small { display:block; color:var(--muted); font-size:11px; letter-spacing:.14em; }
+
+  /* ---------- big result banner ---------- */
+  #banner { position:fixed; left:0; right:0; top:24%; z-index:12; text-align:center; pointer-events:none; }
+  #banner .big { display:inline-block; font:italic 800 clamp(60px, 22cqw, 160px)/.9 var(--display); letter-spacing:-.01em;
+    text-transform:uppercase; color:var(--bc, var(--ink)); opacity:0;
+    text-shadow:0 5px 0 rgba(0,0,0,.45), 0 0 36px rgba(0,0,0,.4); }
+  #banner .small { margin-top:8px; font:700 17px var(--display); letter-spacing:.2em; text-transform:uppercase; opacity:0;
+    text-shadow:0 2px 8px rgba(0,0,0,.7); }
+  #banner.show .big { animation:pop .55s cubic-bezier(.2,1.5,.4,1) forwards; }
+  #banner.show .small { animation:fadeup .4s .18s ease-out forwards; }
+  #banner.out .big, #banner.out .small { animation:fadeout .3s ease-in forwards; }
+  @keyframes pop { 0% { opacity:0; transform:scale(.35) skewX(-8deg); } 100% { opacity:1; transform:scale(1) skewX(-8deg); } }
+  @keyframes fadeup { 0% { opacity:0; transform:translateY(8px); } 100% { opacity:1; transform:none; } }
+  @keyframes fadeout { 0% { opacity:1; } 100% { opacity:0; } }
+
+  /* ---------- swing read-out ---------- */
+  #readout { position:fixed; left:50%; top:calc(env(safe-area-inset-top, 0px) + 100px); transform:translateX(-50%); z-index:11;
+    display:flex; gap:6px; pointer-events:none; opacity:0; transition:opacity .25s; }
+  #readout.on { opacity:1; }
+  #readout span { font:800 13px var(--display); letter-spacing:.12em; text-transform:uppercase; background:var(--panel);
+    padding:4px 8px; border-radius:4px; white-space:nowrap; }
+  #readout span b { color:var(--gold); }
+
+  #hint { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 28px); transform:translateX(-50%); z-index:11;
+    width:max-content; max-width:calc(100% - 32px); text-align:center; pointer-events:none; font:600 15px/1.35 var(--body);
+    background:var(--panel); padding:7px 13px; border-radius:4px; transition:opacity .3s; }
+  #hint:empty { opacity:0; }
+
+  /* ---------- run: tap to sprint ---------- */
+  #run { position:fixed; left:0; right:0; bottom:calc(env(safe-area-inset-bottom, 0px) + 22px); z-index:11; pointer-events:none;
+    display:flex; flex-direction:column; align-items:center; gap:10px; }
+  #tapBig { white-space:nowrap; font:italic 900 clamp(30px, 9cqw, 56px)/1 var(--display); letter-spacing:.02em; color:var(--gold);
+    text-shadow:0 4px 0 rgba(0,0,0,.5), 0 0 30px rgba(var(--accent-rgb),.6); }
+  #tapBig.beat { animation:beat .12s ease-out; }
+  @keyframes beat { 0% { transform:scale(1.14); } 100% { transform:scale(1); } }
+  .race { width:min(320px, 82cqw); }
+  .race .row { display:flex; align-items:center; gap:8px; font:800 12px var(--display); letter-spacing:.14em; margin-top:5px; }
+  .race .row span { width:46px; text-align:right; color:var(--muted); }
+  .race .bar { flex:1; height:12px; border-radius:6px; background:rgba(255,255,255,.14); overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.4); }
+  .race .bar i { display:block; height:100%; width:0; border-radius:6px; }
+  #runBar i { background:linear-gradient(90deg, var(--gold-deep), var(--gold)); }
+  #ballBar i { background:linear-gradient(90deg, #a33, var(--bad)); }
+  #speedo { font:800 15px var(--display); letter-spacing:.1em; background:var(--panel); padding:4px 10px; border-radius:4px; }
+  #speedo b { color:var(--gold); font-variant-numeric:tabular-nums; }
+
+  /* ---------- screens ---------- */
+  .screen { position:fixed; inset:0; z-index:20; display:flex; align-items:flex-end; justify-content:center;
+    background:linear-gradient(180deg, rgba(8,10,14,.15) 0%, rgba(8,10,14,.55) 45%, rgba(8,10,14,.92) 100%); }
+  .screen .inner { width:100%; max-width:460px; padding:24px 22px calc(env(safe-area-inset-bottom, 0px) + 26px); }
+  .eyebrow { font:800 15px var(--display); letter-spacing:.3em; text-transform:uppercase; color:var(--gold); }
+  .screen h1 { font:italic 900 clamp(56px, 18cqw, 112px)/.86 var(--display); text-transform:uppercase; letter-spacing:-.01em;
+    margin:4px 0 10px; text-shadow:0 6px 0 rgba(0,0,0,.4); }
+  .lockup { height:34px; margin-bottom:8px; background:var(--lockup) left center/contain no-repeat; }
+  .lede { font:600 15px/1.45 var(--body); color:#d9d9d9; margin-bottom:14px; }
+  .how { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:0 0 18px; font:15px/1.35 var(--body); color:#d9d9d9; }
+  .how dt { font:800 15px var(--display); letter-spacing:.12em; color:var(--gold); padding-top:1px; }
+  .cta { display:block; width:100%; min-height:60px; border:0; border-radius:8px; background:var(--gold); color:var(--on-accent);
+    font:italic 900 28px var(--display); letter-spacing:.06em; text-transform:uppercase; box-shadow:0 5px 0 var(--gold-deep); }
+  .cta:active { transform:translateY(3px); box-shadow:0 2px 0 var(--gold-deep); }
+  .ghost { display:block; width:100%; min-height:56px; margin-top:10px; border:1px solid var(--line); border-radius:8px; background:transparent;
+    color:var(--ink); font:800 18px var(--display); letter-spacing:.12em; text-transform:uppercase; }
+  .stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:6px 0 18px; }
+  .stats div { background:var(--panel); border-radius:6px; padding:8px; text-align:center; font:700 11px var(--display); letter-spacing:.14em; color:var(--muted); }
+  .stats b { display:block; font:800 28px var(--display); color:var(--ink); letter-spacing:0; }
+  #err .inner { align-self:center; }
+  .intro { overflow:hidden; }
+  .intro-art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:60% 20%; opacity:0;
+    transform:scale(1.06); transition:opacity .9s ease, transform 9s cubic-bezier(.2,.6,.2,1); }
+  .intro-art.ready { opacity:1; transform:none; }
+  .intro::before { content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:linear-gradient(0deg, rgba(8,10,14,.97) 0%, rgba(8,10,14,.82) 30%, rgba(8,10,14,.15) 55%, rgba(8,10,14,0) 65%); }
+  .intro .inner { position:relative; z-index:2; }
+  @media (prefers-reduced-motion: reduce) { .intro-art { transform:none; transition:opacity .3s; } }
+  #rotate { position:fixed; inset:0; z-index:50; display:none; place-items:center; background:var(--night); text-align:center; }
+  #rotate b { display:block; font:800 26px var(--display); letter-spacing:.06em; text-transform:uppercase; }
+  #rotate span { color:var(--muted); }
+  @media (orientation: landscape) and (max-height: 520px) { html:not(.desk) #rotate { display:grid; } }
+  #flash { position:fixed; inset:0; z-index:6; pointer-events:none; background:#fff; opacity:0; }
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="game"></canvas>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+
+<div id="hud" hidden>
+  <div>
+    <div class="bug">
+      <div class="team" id="teamAbbr">GAM</div>
+      <div class="score" id="runs">0</div>
+      <div class="cell">INN<b id="inning">1</b></div>
+      <div class="cell">COUNT<b id="count">0-0</b></div>
+      <div class="cell">OUTS<div class="outs"><i></i><i></i><i></i></div></div>
+      <div class="cell tgt">NEED<b id="need">5</b></div>
+    </div>
+  </div>
+  <svg id="diamond" viewBox="0 0 52 52" aria-label="Runners on base">
+    <rect id="b2" x="20" y="4" width="12" height="12" transform="rotate(45 26 10)"/>
+    <rect id="b3" x="4" y="20" width="12" height="12" transform="rotate(45 10 26)"/>
+    <rect id="b1" x="36" y="20" width="12" height="12" transform="rotate(45 42 26)"/>
+    <rect x="22" y="38" width="8" height="8" transform="rotate(45 26 42)" style="fill:#fff;stroke:none"/>
+  </svg>
+</div>
+<div id="pitchInfo"><span id="pitchName">Fastball</span><small id="pitchSpeed">94 mph</small></div>
+<div id="readout"></div>
+<div id="banner"><div class="big" id="bBig"></div><div class="small" id="bSmall"></div></div>
+<div id="hint"></div>
+<div id="run" hidden>
+  <div id="speedo">SPEED <b id="mph">0</b></div>
+  <div id="tapBig">TAP TAP TAP!</div>
+  <div class="race">
+    <div class="row"><span>YOU</span><div class="bar" id="runBar"><i></i></div></div>
+    <div class="row"><span>BALL</span><div class="bar" id="ballBar"><i></i></div></div>
+  </div>
+</div>
+
+<div id="title" class="screen intro">
+  <img class="intro-art" id="introArt" alt="" decoding="async" fetchpriority="high">
+  <div class="inner">
+    <div class="lockup"></div>
+    <div class="eyebrow" id="titleLine1">Livewire</div>
+    <h1>Baseball</h1>
+    <p class="lede">Three innings, nine outs. Outscore the <span id="rivalName">Harbour Hawks</span>.</p>
+    <dl class="how">
+      <dt>SWING</dt><dd>Swipe across the screen as the ball reaches the plate. Swipe faster to hit harder.</dd>
+      <dt>AIM</dt><dd>Early pulls it left, late pushes it right. Swipe up for fly balls, flat for liners, down for grounders.</dd>
+      <dt>RUN</dt><dd>Tap as fast as you can to beat the throw to first.</dd>
+    </dl>
+    <button class="cta" id="play">Play ball</button>
+  </div>
+</div>
+
+<div id="over" class="screen" hidden>
+  <div class="inner">
+    <div class="eyebrow" id="overEyebrow">Final</div>
+    <h1 id="overTitle">You win</h1>
+    <p class="lede" id="overLede"></p>
+    <div class="stats">
+      <div>RUNS<b id="sRuns">0</b></div>
+      <div>HITS<b id="sHits">0</b></div>
+      <div>HOMERS<b id="sHr">0</b></div>
+    </div>
+    <button class="cta" id="again">Play again</button>
+  </div>
+</div>
+
+<div id="err" class="screen" hidden>
+  <div class="inner">
+    <div class="eyebrow">Connection</div>
+    <h1>No ballpark</h1>
+    <p class="lede">The 3D engine loads from a CDN and needs an internet connection and WebGL. Check your connection and reload.</p>
+  </div>
+</div>
+</div>
+<div id="rotate"><div><b>Turn your phone upright</b><span>This game plays in portrait.</span></div></div>
+
+<script>
+  window.__ok = false;
+  setTimeout(function () { if (!window.__ok) document.getElementById("err").hidden = false; }, 9000);
+  document.getElementById("titleLine1").textContent = "Night game";
+  (function (art) { function ready() { art.classList.add("ready"); }
+    if (!window.THEME.art.intro) { art.remove(); return; }
+    art.src = window.THEME.art.intro;
+    if (art.complete && art.naturalWidth) ready(); else art.addEventListener("load", ready); })(document.getElementById("introArt"));
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -145,17 +145,41 @@ function noiseFill(g, w, h, base, amp, n) {
 }
 
 /* ---------------- the field ---------------- */
+// photographic grass and clay (Higgsfield, made tileable) laid over the painted layout: the layout says where grass
+// and dirt go and how light or dark, the tiles add the blades and grain up close
+const detailTex = (url) => { const t = new THREE.TextureLoader().load(url); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
+const GRASS_T = detailTex("assets/grass.jpg"), DIRT_T = detailTex("assets/dirt.jpg");
+function groundDetail(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uGrass = { value: GRASS_T }; sh.uniforms.uDirt = { value: DIRT_T };
+    sh.vertexShader = "varying vec3 vWP;\n" + sh.vertexShader.replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.fragmentShader = "uniform sampler2D uGrass; uniform sampler2D uDirt; varying vec3 vWP;\n" + sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+      {
+        vec3 base = diffuseColor.rgb;
+        float dirt = smoothstep(0.02, 0.12, base.r - base.g);
+        float far = smoothstep(25.0, 90.0, distance(cameraPosition, vWP));
+        vec3 g = texture2D(uGrass, vWP.xz / 5.0).rgb / vec3(0.225, 0.472, 0.03);
+        vec3 g2 = texture2D(uGrass, vWP.xz / 17.0).rgb / vec3(0.225, 0.472, 0.03);
+        vec3 d = texture2D(uDirt, vWP.xz / 2.6).rgb / vec3(0.659, 0.322, 0.153);
+        float gl = 1.0 + (dot(mix(g, g2, 0.4), vec3(0.3, 0.6, 0.1)) - 1.0) * 3.0;
+        vec3 det = mix(vec3(gl), vec3(1.0) + (d - vec3(1.0)) * 1.15, dirt);
+        det = mix(det, vec3(1.0), far * 0.7);
+        diffuseColor.rgb = base * clamp(det, 0.4, 1.8);
+      }`);
+  };
+  return mat;
+}
 const C = T.colors;
 {
   // one big painted canvas for grass, dirt and warning track: x -110..110, z -190..30
   const S = 2048, X0 = -110, Z0 = -190, M = S / 220;
   const c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d");
   const P = (x, z) => [(x - X0) * M, (z - Z0) * M];
-  g.fillStyle = "#2d7a33"; g.fillRect(0, 0, S, S);
+  g.fillStyle = "#3a8c3c"; g.fillRect(0, 0, S, S);
   // mowing: checker of light and dark stripes, 6 m bands
   for (let i = -20; i < 20; i++) for (let j = -35; j < 6; j++) {
     if ((i + j) % 2 === 0) continue;
-    const [x, z] = P(i * 6, j * 6); g.fillStyle = "rgba(255,255,255,0.055)"; g.fillRect(x, z, 6 * M, 6 * M);
+    const [x, z] = P(i * 6, j * 6); g.fillStyle = "rgba(255,255,255,0.075)"; g.fillRect(x, z, 6 * M, 6 * M);
   }
   for (let i = -20; i < 20; i += 2) { const [x] = P(i * 6, 0); g.fillStyle = "rgba(255,255,255,0.035)"; g.fillRect(x, 0, 6 * M, S); }
   for (let i = 0; i < 90000; i++) {
@@ -191,7 +215,7 @@ const C = T.colors;
   g.strokeStyle = "rgba(255,255,255,0.95)"; g.lineWidth = 2.2;
   for (const s of [-1, 1]) { g.beginPath(); g.moveTo(...P(0, 0)); g.lineTo(...P(s * 69.3, -69.3)); g.stroke(); }
   const tex = canvasTex(c);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), groundDetail(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 })));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -80); ground.receiveShadow = true; scene.add(ground);
   const outer = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x1a1f1a, roughness: 1 }));
   outer.rotation.x = -Math.PI / 2; outer.position.y = -0.05; scene.add(outer);
@@ -212,11 +236,11 @@ const C = T.colors;
   for (const s of [-1, 1]) { h.beginPath(); h.moveTo(...HP(s * 1.6, -1.6)); h.lineTo(...HP(s * 5, -5)); h.stroke(); }
   h.fillStyle = "#f4f4f0";      // the plate, point toward the catcher
   h.beginPath(); [[-0.215, -0.215], [0.215, -0.215], [0.215, 0], [0, 0.215], [-0.215, 0]].forEach(([x, z], i) => { const p = HP(x, z); i ? h.lineTo(...p) : h.moveTo(...p); }); h.closePath(); h.fill();
-  const home = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ map: canvasTex(hc), transparent: true, roughness: 0.95, depthWrite: false }));
+  const home = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), groundDetail(new THREE.MeshStandardMaterial({ map: canvasTex(hc), transparent: true, roughness: 0.95, depthWrite: false })));
   home.rotation.x = -Math.PI / 2; home.position.y = 0.01; home.receiveShadow = true; scene.add(home);
 
   // mound, rubber, bases
-  const dirtMat = new THREE.MeshStandardMaterial({ color: 0xb8794a, roughness: 1 });
+  const dirtMat = groundDetail(new THREE.MeshStandardMaterial({ color: 0xb8794a, roughness: 1 }));
   const mound = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.8, TUNE.mound.h, 32), dirtMat);
   mound.position.set(0, TUNE.mound.h / 2, TUNE.mound.z); mound.receiveShadow = true; scene.add(mound);
   const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
@@ -566,6 +590,12 @@ function makeBatter(num) {
   const wood = new THREE.MeshStandardMaterial({ color: 0xc89a5c, roughness: 0.45 });
   const b = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.013, 0.86, 12), wood); b.position.y = 0.43 - 0.06; b.castShadow = true; bat.add(b);
   const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.015, 10), new THREE.MeshStandardMaterial({ color: 0x222222 })); knob.position.y = -0.065; bat.add(knob);
+  // batting gloves closed round the handle: bottom hand (left) on the knob, top hand (right) above it
+  const glove = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.55 });
+  for (const [y, s] of [[0.0, 1], [0.095, -1]]) {
+    const fist = new THREE.Group(); fist.position.y = y; bat.add(fist);
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.035, 4, 10), glove); f.rotation.z = Math.PI / 2; f.scale.set(1, 1, 1.15); f.position.x = s * 0.006; f.castShadow = true; fist.add(f);
+  }
   batter.extra.add(bat);
   scene.add(batter.root);
   attachHero(batter, "home");
@@ -573,12 +603,12 @@ function makeBatter(num) {
 }
 // swing keys in the batter's frame: +Z toward the plate, +X toward the pitcher. G = grip, bat direction from yaw psi and elevation el
 const SWING = [
-  { u: 0.00, G: [-0.12, 1.38, 0.1], psi: -2.4, el: 1.05, ty: -0.4, hy: -0.1, fL: [0.42, 0.08, 0.02] },
-  { u: 0.15, G: [-0.2, 1.42, 0.04], psi: -2.7, el: 0.95, ty: -0.62, hy: -0.28, fL: [0.34, 0.24, 0.02] },
-  { u: 0.36, G: [-0.06, 1.18, 0.24], psi: -1.6, el: 0.25, ty: -0.08, hy: 0.32, fL: [0.62, 0.08, 0.05] },
-  { u: 0.55, G: [0.08, 1.0, 0.38], psi: 0.15, el: -0.05, ty: 0.45, hy: 0.7, fL: [0.62, 0.08, 0.05] },
-  { u: 0.75, G: [0.3, 1.15, 0.22], psi: 1.3, el: 0.2, ty: 1.0, hy: 0.95, fL: [0.62, 0.08, 0.05] },
-  { u: 1.00, G: [0.12, 1.45, -0.08], psi: 2.6, el: 0.75, ty: 1.3, hy: 1.05, fL: [0.62, 0.08, 0.05] },
+  { u: 0.00, G: [-0.12, 1.38, 0.1], psi: -2.4, el: 1.05, ty: -0.4, hy: -0.1, fL: [0.34, 0.08, 0.03] },
+  { u: 0.15, G: [-0.2, 1.42, 0.04], psi: -2.7, el: 0.95, ty: -0.62, hy: -0.28, fL: [0.24, 0.22, 0.03] },
+  { u: 0.36, G: [-0.06, 1.18, 0.24], psi: -1.6, el: 0.25, ty: -0.08, hy: 0.32, fL: [0.5, 0.08, 0.06] },
+  { u: 0.55, G: [0.08, 1.0, 0.38], psi: 0.15, el: -0.02, ty: 0.45, hy: 0.7, fL: [0.5, 0.08, 0.06] },
+  { u: 0.75, G: [0.3, 1.15, 0.22], psi: 1.3, el: 0.2, ty: 1.0, hy: 0.95, fL: [0.5, 0.08, 0.06] },
+  { u: 1.00, G: [0.12, 1.45, -0.08], psi: 2.6, el: 0.75, ty: 1.3, hy: 1.05, fL: [0.5, 0.08, 0.06] },
 ];
 function swingPose(u, aimY = 0, aimX = 0, breathe = 0) {
   let i = 0; while (i < SWING.length - 2 && u > SWING[i + 1].u) i++;
@@ -589,10 +619,10 @@ function swingPose(u, aimY = 0, aimX = 0, breathe = 0) {
   const psi = L("psi"), el = L("el") + aimY * near * 0.4;
   const dir = new V3(Math.sin(psi) * Math.cos(el), Math.sin(el), Math.cos(psi) * Math.cos(el));
   const P = batter.pose;
-  P.hip.set(0.02 * t, 0.9 - 0.03 * near, 0); P.hipYaw = L("hy"); P.torsoYaw = L("ty"); P.lean = 0.28; P.tilt = -0.05; P.headYaw = -P.torsoYaw + 1.35; P.headPitch = -0.05;
+  P.hip.set(0.02 * t, 0.86 - 0.03 * near, 0); P.hipYaw = L("hy"); P.torsoYaw = L("ty"); P.lean = 0.28; P.tilt = -0.05; P.headYaw = -P.torsoYaw + 1.35; P.headPitch = -0.05;
   P.handL.copy(G); P.handR.copy(G).addScaledVector(dir, 0.1);
   P.poleL.set(0.8, -0.8, -0.2); P.poleR.set(-0.6, -1, -0.4);
-  P.footL.set(...LV("fL").toArray()); P.footR.set(-0.38, 0.08 + (u > 0.6 ? 0.06 * (u - 0.6) / 0.4 : 0), 0);
+  P.footL.set(...LV("fL").toArray()); P.footR.set(-0.34, 0.08 + (u > 0.6 ? 0.06 * (u - 0.6) / 0.4 : 0), -0.02);
   P.footYawL = 0.5; P.footYawR = u > 0.55 ? lerp(0, 1.2, (u - 0.55) / 0.45) : 0;
   batter.update();
   bat.position.copy(G); bat.quaternion.setFromUnitVectors(UP, dir);
@@ -713,10 +743,13 @@ function driveHero(h) {
     setBoneWorldQ(h.B["foot" + s], _hq.copy(_wq).multiply(_yawQ).multiply(h.restW["foot" + s]));
   }
   h.B.spine.updateMatrixWorld(true);
+  // a batter with the bat: wrists go to the fists on the handle and the open model hands shrink away inside them
+  const gripping = d.extra.children.length > 0 && d.extra.children.some((c) => c.visible);
   for (const s of ["L", "R"]) {
-    _w.copy(J["hand" + s]); R.localToWorld(_w);
+    _w.copy(gripping ? d.pose["hand" + s] : J["hand" + s]); R.localToWorld(_w);
     _pole.copy(d.pose["pole" + s]).applyQuaternion(_wq);
-    reach(h.B["arm" + s], h.B["fore" + s], h.B["hand" + s], _w, _pole, 0.06);
+    h.B["hand" + s].scale.setScalar(gripping ? 0.3 : 1);
+    reach(h.B["arm" + s], h.B["fore" + s], h.B["hand" + s], _w, _pole, gripping ? 0 : 0.06);
   }
   setBoneWorldQ(h.B.head, _hq.copy(_wq).multiply(J.qHead).multiply(h.restW.head));
 }
@@ -1288,7 +1321,7 @@ function camUpdate(dt, t) {
       if (play.sim.hr && play.t > play.sim.hr.t) k = 1.2;
     } else { wantPos = new V3(focus.x * 0.3, 12 + far * 0.2, 18 + focus.z * 0.25); wantLook = focus; k = 2.5; }
   } else { wantPos = CAM_BAT.pos.clone(); wantLook = CAM_BAT.look.clone(); k = G.phase === "between" ? 3 : 8; }
-  if (window.__camOverride) { wantPos = window.__camOverride.pos; wantLook = window.__camOverride.look; k = 50; }
+  if (window.__camOverride) { wantPos = new V3().copy(window.__camOverride.pos); wantLook = new V3().copy(window.__camOverride.look); k = 50; if (window.__fov && camera.fov !== window.__fov) { camera.fov = window.__fov; camera.updateProjectionMatrix(); } }
   const a = 1 - Math.exp(-k * dt);
   cam.pos.lerp(wantPos, a); cam.look.lerp(wantLook, Math.min(1, a * 1.6));
   camera.position.copy(cam.pos);
@@ -1411,6 +1444,6 @@ makeBatter(2); resetField(); hud();
 requestAnimationFrame(frame);
 
 // test hook for the smoke test and for tuning
-window.__bb = { G, TUNE, get play() { return play; }, get pitch() { return pitch; }, fps: fpsEl, camera, cam, start,
+window.__bb = { G, TUNE, swingPose, windPose, poseRun, poseReady, poseCatch, fielders, get batter() { return batter; }, setPhase, get play() { return play; }, get pitch() { return pitch; }, fps: fpsEl, camera, cam, start,
   swingNow(power = 0.8, tilt = 20) { if (G.phase !== "pitch" || pitch.swung) return false; pitch.swung = true; swing = { t0: pitch.t, tc: pitch.t + TUNE.swing.lead, power, tilt }; return true; },
   tap };
