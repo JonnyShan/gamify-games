@@ -28,7 +28,7 @@
     },
     markIsMulticolour: true,              // the seven-dot mark is drawn in its own colours, never tinted
     art: {
-      intro: null,                        // no title picture yet: the title sits over the live stadium
+      intro: "assets/intro/title.webp",   // title picture; a pack without one shows the title on the live stadium
     },
   };
   // sites that show their own brand by default
