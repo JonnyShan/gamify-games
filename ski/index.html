@@ -30,6 +30,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 .pop.small{font-size:18px}.pop.bad{color:#FFD0C4}.pop.gold{color:var(--gold)}
 @keyframes pop{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.15);opacity:1}25%{transform:scale(1)}80%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
 #warn{white-space:nowrap;position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--hot);color:#fff;font-weight:900;padding:6px 14px;border-radius:8px;font-size:16px;letter-spacing:.04em}
+#flash{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,0) 40%,rgba(255,240,200,.75));opacity:0}
+#flash.on{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
 #hint{position:absolute;left:0;right:0;bottom:calc(18px + var(--safe-b));text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(14,42,71,.8);font-size:15px;transition:opacity .6s}
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;font-weight:900;color:#fff;text-shadow:0 4px 0 var(--ink)}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;padding-top:calc(24px + var(--safe-t));padding-bottom:calc(24px + var(--safe-b));background:linear-gradient(180deg,rgba(14,42,71,.25),rgba(14,42,71,.82));color:#fff;text-align:center}
@@ -73,6 +76,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
   <div id="warn" class="hidden">BACK TO THE PISTE</div>
   <div id="hint">Drag left or right to carve</div>
   <div id="count" class="hidden"></div>
+  <div id="flash"></div>
 </div>
 <button id="pause" class="hidden" aria-label="Pause">II</button>
 <button id="mute" class="hidden" aria-label="Sound">&#9835;</button>
