@@ -15,8 +15,13 @@
 
   const btnSound = { x: W - 92, y: 24, w: 68, h: 68 };
   const btnExit = { x: 24, y: 20, w: 64, h: 80 };
-  const btnRetry = { x: W / 2 - 46, y: 560, w: 92, h: 92 };
-  const btnHome = { x: W / 2 + 70, y: 568, w: 76, h: 76 };
+  const btnRetry = { x: 360 - 106, y: 570, w: 92, h: 92 };
+  const btnHome = { x: 360 + 30, y: 578, w: 76, h: 76 };
+  const ACCENT = '#e8495a';
+  const board = new LB.Board('ccf', { seed: [['BOX', 30], ['FOX', 24], ['ROC', 18], ['SHK', 14], ['MLK', 11], ['GHO', 8], ['JUS', 6], ['ADM', 4]] });
+  let entry = null, hi = -1;
+  function startEnd() { hi = -1; entry = board.qualifies(score) ? new LB.Initials() : null; if (entry) entry.layout(700, 190, 480); }
+  function saveEntry() { hi = board.add(entry.name, score); entry = null; }
   const charBtns = CHARS.map((c, i) => ({ x: W / 2 - 230 + i * 165, y: 400, w: 130, h: 140 }));
 
   for (let i = 0; i < 90; i++) snow.push({ x: Math.random() * W, y: Math.random() * H, r: LB.rand(1.5, 4.5), s: LB.rand(30, 90), w: LB.rand(0, 6) });
@@ -47,6 +52,7 @@
   }
 
   LB.onKey = code => {
+    if (state === 'end' && entry) { if (endAnim > 0.9) { entry.key(code); if (entry.done) saveEntry(); } return; }
     if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
       if (state === 'title') { state = 'ready'; reset(); return; }
       if (state === 'end' && endAnim > 0.9) { state = 'ready'; reset(); return; }
@@ -65,8 +71,10 @@
     if ((state === 'ready' || state === 'play') && LB.hit(btnExit, x, y)) { state = 'title'; return; }
     if (state === 'end') {
       if (endAnim < 0.9) return;
+      if (entry) { entry.tap(x, y); if (entry.done) saveEntry(); return; }
       if (LB.hit(btnHome, x, y)) { state = 'title'; LB.sfx.click(); return; }
-      state = 'ready'; reset(); return;
+      if (x < 660) { state = 'ready'; reset(); }
+      return;
     }
     flap();
   };
@@ -99,7 +107,7 @@
     if (state === 'dead') {
       deadTimer += dt;
       p.vy += GRAV * dt; p.y = Math.min(H + 80, p.y + p.vy * dt); p.rot += 6 * dt;
-      if (deadTimer > 0.9) { state = 'end'; endAnim = 0; }
+      if (deadTimer > 0.9) { state = 'end'; endAnim = 0; startEnd(); }
     }
     if (state === 'end') endAnim = Math.min(1, endAnim + dt * 1.6);
     for (const q of pops) q.t += dt;
@@ -180,30 +188,33 @@
   }
 
   function drawEnd() {
-    const e = 1 - Math.pow(1 - endAnim, 3);  // ease out
+    const e = 1 - Math.pow(1 - endAnim, 3);
     const top = LB.img('end_top'), bot = LB.img('end_bottom');
     const th = Math.max(top.height * W / top.width, H / 2 + 8), bh = Math.max(bot.height * W / bot.width, H / 2 + 8);
     ctx.drawImage(top, 0, -th + (H / 2) * e, W, th);
-    // top half ends with its bottom edge at the screen middle; bottom half starts at the middle
     ctx.drawImage(bot, 0, H - (H / 2) * e, W, bh);
     if (endAnim < 0.85) return;
-    const a = (endAnim - 0.85) / 0.15; ctx.globalAlpha = a;
-    LB.drawCentered(ctx, 'logo', W / 2, 150, 0.6);
-    LB.text(ctx, 'SCORE', W / 2 - 170, 330, 40, '#8a5a1d', 'center');
-    LB.drawDigits(ctx, 'score_digits', score, W / 2 - 170, 362, 80);
-    const rt = LB.img('record_text');
-    ctx.drawImage(rt, W / 2 + 170 - 95, 318, 190, 45);
-    LB.drawDigits(ctx, 'record_digits', best, W / 2 + 170, 372, 62);
-    if (newBest) LB.text(ctx, 'NEW RECORD!', W / 2, 480, 44, '#fff', 'center', '#e8495a');
-    else LB.drawCentered(ctx, CHARS[charIdx], W / 2, 470, 1.1, Math.sin(t * 3) * 0.1);
-    LB.iconButton(ctx, btnRetry, 'retry', '#fff');
-    LB.drawImg(ctx, 'exit', btnHome.x, btnHome.y - 8, 64, 80);
-    LB.text(ctx, 'Tap to play again', W / 2, 690, 26, '#8a5a1d');
+    ctx.globalAlpha = (endAnim - 0.85) / 0.15;
+    const LX = 360;
+    LB.drawCentered(ctx, 'logo', LX, 150, 0.5);
+    LB.text(ctx, 'SCORE', LX, 270, 36, '#8a5a1d', 'center');
+    LB.drawDigits(ctx, 'score_digits', score, LX, 296, 70);
+    ctx.drawImage(LB.img('record_text'), LX - 85, 392, 170, 40);
+    LB.drawDigits(ctx, 'record_digits', best, LX, 440, 54);
+    if (newBest) LB.text(ctx, 'NEW RECORD!', LX, 524, 34, '#fff', 'center', '#e8495a');
+    if (entry) entry.draw(ctx, t, ACCENT);
+    else board.draw(ctx, 700, 92, 480, 520, 'Top 10', hi, ACCENT);
+    if (!entry) {
+      LB.iconButton(ctx, btnRetry, 'retry', '#fff');
+      LB.drawImg(ctx, 'exit', btnHome.x, btnHome.y - 8, 64, 80);
+      LB.text(ctx, 'Tap to play again', LX, 690, 26, '#8a5a1d');
+    }
     ctx.globalAlpha = 1;
   }
 
+
   LB.loadImages('assets/', ['bg', 'boxy', 'reindeer', 'foxy', 'cane_top', 'cane_bottom', 'end_top', 'end_bottom', 'logo',
     'score_digits', 'record_digits', 'record_text', 'volume', 'exit']).then(() => { state = 'title'; reset(); });
-  window.__game = () => ({ state, score, best, y: p.y, next: canes.find(c => c.x + CANE_W > p.x - 34) });
+  window.__game = () => ({ state, score, best, entry: !!entry, hi, top: board.rows.map(r => r.n + ':' + r.s).join(' '), y: p.y, next: canes.find(c => c.x + CANE_W > p.x - 34) });
   LB.run(update, draw);
 })();

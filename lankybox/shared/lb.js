@@ -151,6 +151,101 @@
     ctx.restore();
   };
 
+
+  // ---------- leaderboard (top 10, saved on this device) + arcade initials entry
+  LB.Board = class {
+    constructor(key, opts) {
+      this.key = 'board_' + key; this.lower = !!(opts && opts.lowerBetter); this.fmt = (opts && opts.fmt) || (v => String(v));
+      this.max = (opts && opts.max) || 10;
+      this.rows = LB.load(this.key, null) || ((opts && opts.seed) || []).map(r => ({ n: r[0], s: r[1], seed: true }));
+      this.sort();
+    }
+    sort() { this.rows.sort((a, b) => this.lower ? a.s - b.s : b.s - a.s); this.rows = this.rows.slice(0, this.max); }
+    qualifies(v) {
+      if (v == null || (!this.lower && v <= 0)) return false;
+      if (this.rows.length < this.max) return true;
+      const last = this.rows[this.rows.length - 1].s;
+      return this.lower ? v < last : v > last;
+    }
+    add(n, v) {
+      const r = { n, s: v, at: Date.now() }; this.rows.push(r); this.sort(); LB.save(this.key, this.rows);
+      return this.rows.indexOf(r);
+    }
+    // draw the list inside a box; hi = index to highlight
+    draw(ctx, x, y, w, h, title, hi, accent) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.92)'; LB.roundRect(ctx, x, y, w, h, 26); ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = accent || '#e8495a'; ctx.stroke();
+      LB.text(ctx, title, x + w / 2, y + 38, 34, accent || '#e8495a');
+      const rowH = Math.min(40, (h - 80) / this.max);
+      if (!this.rows.length) LB.text(ctx, 'Be the first!', x + w / 2, y + h / 2, 30, '#9b7bb5');
+      this.rows.forEach((r, i) => {
+        const ry = y + 76 + i * rowH + rowH / 2;
+        if (i === hi) { ctx.fillStyle = '#fde68a'; LB.roundRect(ctx, x + 14, ry - rowH / 2 + 2, w - 28, rowH - 4, 10); ctx.fill(); }
+        const col = i === hi ? '#7c2d12' : (r.seed ? '#9b8aa8' : '#4c2a6b');
+        const sz = Math.min(26, rowH * 0.7);
+        LB.text(ctx, (i + 1) + '.', x + 50, ry, sz, col, 'right');
+        LB.text(ctx, r.n, x + 70, ry, sz, col, 'left');
+        LB.text(ctx, this.fmt(r.s), x + w - 34, ry, sz, col, 'right');
+      });
+      ctx.restore();
+    }
+  };
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  LB.Initials = class {
+    constructor() {
+      const last = LB.load('initials', 'AAA'); this.l = [...last].map(c => Math.max(0, ABC.indexOf(c))); this.pos = 0; this.done = false;
+    }
+    get name() { return this.l.map(i => ABC[i]).join(''); }
+    layout(x, y, w) {
+      this.slots = [0, 1, 2].map(i => ({ x: x + w / 2 - 150 + i * 105, y: y + 70, w: 90, h: 100 }));
+      this.ups = this.slots.map(b => ({ x: b.x, y: b.y - 54, w: b.w, h: 50 }));
+      this.downs = this.slots.map(b => ({ x: b.x, y: b.y + b.h + 4, w: b.w, h: 50 }));
+      this.ok = { x: x + w / 2 - 80, y: y + 290, w: 160, h: 64 };
+      this.box = { x, y, w };
+    }
+    tap(x, y) {
+      for (let i = 0; i < 3; i++) {
+        if (LB.hit(this.ups[i], x, y)) { this.l[i] = (this.l[i] + 1) % 26; this.pos = i; LB.sfx.click(); return true; }
+        if (LB.hit(this.downs[i], x, y)) { this.l[i] = (this.l[i] + 25) % 26; this.pos = i; LB.sfx.click(); return true; }
+        if (LB.hit(this.slots[i], x, y)) { this.pos = i; LB.sfx.click(); return true; }
+      }
+      if (LB.hit(this.ok, x, y)) { this.finish(); return true; }
+      return false;
+    }
+    key(code) {
+      if (/^Key[A-Z]$/.test(code)) { this.l[this.pos] = ABC.indexOf(code[3]); this.pos = Math.min(2, this.pos + 1); LB.sfx.click(); }
+      else if (code === 'ArrowUp') this.l[this.pos] = (this.l[this.pos] + 1) % 26;
+      else if (code === 'ArrowDown') this.l[this.pos] = (this.l[this.pos] + 25) % 26;
+      else if (code === 'ArrowLeft' || code === 'Backspace') this.pos = Math.max(0, this.pos - 1);
+      else if (code === 'ArrowRight') this.pos = Math.min(2, this.pos + 1);
+      else if (code === 'Enter' || code === 'Space') this.finish();
+    }
+    finish() { this.done = true; LB.save('initials', this.name); LB.sfx.win(); }
+    draw(ctx, t, accent) {
+      const { x, y, w } = this.box;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.95)'; LB.roundRect(ctx, x, y - 70, w, 450, 26); ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = accent || '#e8495a'; ctx.stroke();
+      LB.text(ctx, 'High score!', x + w / 2, y - 30, 40, accent || '#e8495a');
+      LB.text(ctx, 'Enter your initials', x + w / 2, y + 8, 24, '#7b4a9e');
+      for (let i = 0; i < 3; i++) {
+        const b = this.slots[i], u = this.ups[i], d = this.downs[i], on = i === this.pos;
+        ctx.fillStyle = on ? '#fde7f3' : '#f3f0f7'; LB.roundRect(ctx, b.x, b.y, b.w, b.h, 16); ctx.fill();
+        if (on) { ctx.lineWidth = 4; ctx.strokeStyle = accent || '#e8495a'; ctx.stroke(); }
+        LB.text(ctx, ABC[this.l[i]], b.x + b.w / 2, b.y + b.h / 2 + 4, 64, '#4c2a6b');
+        ctx.fillStyle = '#b79ccf';
+        ctx.beginPath(); ctx.moveTo(u.x + u.w / 2, u.y + 10); ctx.lineTo(u.x + u.w / 2 + 22, u.y + 40); ctx.lineTo(u.x + u.w / 2 - 22, u.y + 40); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(d.x + d.w / 2, d.y + 40); ctx.lineTo(d.x + d.w / 2 + 22, d.y + 10); ctx.lineTo(d.x + d.w / 2 - 22, d.y + 10); ctx.fill();
+      }
+      const s = 1 + Math.sin(t * 5) * 0.03, o = this.ok;
+      ctx.translate(o.x + o.w / 2, o.y + o.h / 2); ctx.scale(s, s);
+      ctx.fillStyle = accent || '#e8495a'; LB.roundRect(ctx, -o.w / 2, -o.h / 2, o.w, o.h, 32); ctx.fill();
+      LB.text(ctx, 'SAVE', 0, 2, 32, '#fff');
+      ctx.restore();
+    }
+  };
+
   // ---------- main loop with fixed-ish dt
   LB.run = (update, draw) => {
     let last = performance.now();

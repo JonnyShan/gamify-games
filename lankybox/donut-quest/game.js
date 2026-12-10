@@ -12,6 +12,14 @@
   let selWorld = 0;
   let L = null, lvlIdx = 0;  // current level runtime
   let pl = null, cam = 0, fx = [], lives = 3, overlayT = 0, completeStars = 0;
+  let board = null, entry = null, hi = -1, finishTime = 0;
+  const CX = 430; // left column centre of the level-complete panel
+  const compBtns = { retry: { x: CX - 170, y: 548, w: 96, h: 96 }, levels: { x: CX - 48, y: 548, w: 96, h: 96 }, next: { x: CX + 74, y: 548, w: 96, h: 96 } };
+  const fmtTime = v => v.toFixed(1) + 's';
+  function boardFor(i) {
+    const w = Math.max(...LEVELS[i].rows.map(r => r.length)), par = Math.round(w * T / RUN * 1.5);
+    return new LB.Board('dq' + i, { lowerBetter: true, max: 5, fmt: fmtTime, seed: [['JUS', par], ['ADM', Math.round(par * 1.25)], ['BOX', Math.round(par * 1.5)]] });
+  }
   const touch = { left: false, right: false, jump: false };
 
   // ---------- buttons
@@ -32,7 +40,7 @@
     const w = Math.max(...src.map(r => r.length));
     const rows = src.map((r, y) => r.padEnd(w, y >= 9 ? '#' : ' '));
     L = { w, rows, world: WORLDS[Math.floor(i / 3)], milk: [], donuts: [], spikes: [], blobs: [], springs: [], flags: [], exit: null, start: null,
-      got: 0, total: 0, donutsGot: 0, open: false };
+      got: 0, total: 0, donutsGot: 0, open: false, time: 0 };
     rows.forEach((r, y) => [...r].forEach((ch, x) => {
       const cx = x * T + T / 2, cy = TOP + y * T + T / 2;
       if (ch === 'M') L.milk.push({ x: cx, y: cy, v: (x + y) % 5, got: false });
@@ -109,7 +117,7 @@
   function puff(x, y) { for (let i = 0; i < 8; i++) fx.push({ k: 'dot', x, y: y - 6, vx: LB.rand(-120, 120), vy: LB.rand(-120, -20), t: 0, life: 0.4, c: '#ffffff' }); }
 
   function updatePlay(dt) {
-    pl.inv -= dt;
+    pl.inv -= dt; L.time += dt;
     movePlayer(dt);
     const px = pl.x - PW / 2, py = pl.y - PH;
     for (const m of L.milk) if (!m.got && rectHit(px, py, PW, PH, m.x - 26, m.y - 34, 52, 68)) {
@@ -144,6 +152,8 @@
   }
   function complete() {
     state = 'complete'; overlayT = 0; completeStars = L.donutsGot; LB.sfx.win();
+    finishTime = Math.round(L.time * 10) / 10; board = boardFor(lvlIdx); hi = -1;
+    entry = board.qualifies(finishTime) ? new LB.Initials() : null; if (entry) entry.layout(760, 200, 400);
     const prev = progress.stars[lvlIdx] || 0;
     progress.stars[lvlIdx] = Math.max(prev, completeStars, 0);
     progress.done = progress.done || {}; progress.done[lvlIdx] = true;
@@ -171,6 +181,7 @@
   // ---------- input
   function tapJump() { if (state === 'play') pl.buffer = 0.12; }
   LB.onKey = code => {
+    if (state === 'complete' && entry) { if (overlayT > 0.8) { entry.key(code); if (entry.done) { hi = board.add(entry.name, finishTime); entry = null; } } return; }
     if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
       if (state === 'title') { state = 'levels'; return; }
       if (state === 'complete' && overlayT > 0.8) { nextLevel(); return; }
@@ -201,9 +212,10 @@
       return;
     }
     if (state === 'complete' && overlayT > 0.8) {
-      if (LB.hit(ovBtns.retry, x, y)) loadLevel(lvlIdx);
-      else if (LB.hit(ovBtns.levels, x, y)) { state = 'levels'; selWorld = Math.floor(lvlIdx / 3); }
-      else if (LB.hit(ovBtns.next, x, y)) nextLevel();
+      if (entry) { entry.tap(x, y); if (entry.done) { hi = board.add(entry.name, finishTime); entry = null; } return; }
+      if (LB.hit(compBtns.retry, x, y)) loadLevel(lvlIdx);
+      else if (LB.hit(compBtns.levels, x, y)) { state = 'levels'; selWorld = Math.floor(lvlIdx / 3); }
+      else if (LB.hit(compBtns.next, x, y)) nextLevel();
       return;
     }
     if (state === 'fail' && overlayT > 0.6) {
@@ -359,6 +371,7 @@
     LB.text(ctx, `${L.got}/${L.total}`, 320, 47, 34, '#7b4a9e');
     for (let i = 0; i < 3; i++) heart(430 + i * 46, 46, i < lives);
     LB.text(ctx, `${Math.floor(lvlIdx / 3) + 1}-${lvlIdx % 3 + 1}  ${LEVELS[lvlIdx].name}`, W / 2 + 120, 46, 28, '#fff', 'center', 'rgba(90,40,120,0.85)');
+    LB.text(ctx, fmtTime(L.time), W - 200, 47, 30, '#fff', 'right', 'rgba(90,40,120,0.85)');
     LB.iconButton(ctx, btnPause, 'pause');
     if (isTouch && state === 'play') {
       ctx.globalAlpha = 0.45;
@@ -440,15 +453,21 @@
     LB.text(ctx, isTouch ? 'Use the arrows to run and JUMP to hop. Grab every milk carton to open the exit!' : 'Arrow keys to run, Space to jump (twice for a double jump). Grab every milk to open the exit!', W / 2, 680, 22, '#fff', 'center', '#7b4a9e');
   }
   function drawComplete() {
-    panel(640, 540);
-    LB.text(ctx, 'Level complete!', W / 2, H / 2 - 150, 54, '#7b4a9e');
+    panel(1040, 600);
+    LB.text(ctx, 'Level complete!', CX, 150, 50, '#7b4a9e');
     for (let i = 0; i < 3; i++) {
       const show = overlayT > 0.3 + i * 0.25, sc = show ? Math.min(1, (overlayT - 0.3 - i * 0.25) * 5) : 0;
-      LB.drawCentered(ctx, 'win_empty', W / 2 - 150 + i * 150, H / 2 - 40, 0.9);
-      if (i < completeStars && show) LB.drawCentered(ctx, 'win_full', W / 2 - 150 + i * 150, H / 2 - 40, 0.9 * (sc > 0.99 ? 1 : 1.3 - sc * 0.3) * sc);
+      LB.drawCentered(ctx, 'win_empty', CX - 140 + i * 140, 270, 0.85);
+      if (i < completeStars && show) LB.drawCentered(ctx, 'win_full', CX - 140 + i * 140, 270, 0.85 * sc);
     }
-    LB.text(ctx, completeStars === 3 ? 'All the donuts! Amazing!' : `${completeStars} of 3 donuts`, W / 2, H / 2 + 60, 30, '#9b7bb5');
-    LB.iconButton(ctx, ovBtns.retry, 'retry', '#fde7f3'); LB.iconButton(ctx, ovBtns.levels, 'levels', '#fde7f3'); LB.iconButton(ctx, ovBtns.next, 'next', '#f9a8d4');
+    LB.text(ctx, completeStars === 3 ? 'All the donuts! Amazing!' : `${completeStars} of 3 donuts`, CX, 370, 28, '#9b7bb5');
+    LB.text(ctx, 'Time: ' + fmtTime(finishTime), CX, 440, 44, '#4c2a6b');
+    if (entry) entry.draw(ctx, t, '#d946a0');
+    else {
+      board.draw(ctx, 760, 110, 400, 360, `${Math.floor(lvlIdx / 3) + 1}-${lvlIdx % 3 + 1} fastest`, hi, '#d946a0');
+      LB.iconButton(ctx, compBtns.retry, 'retry', '#fde7f3'); LB.iconButton(ctx, compBtns.levels, 'levels', '#fde7f3'); LB.iconButton(ctx, compBtns.next, 'next', '#f9a8d4');
+    }
+    if (!entry) LB.text(ctx, 'Beat the times to get on the board!', 960, 510, 20, '#9b7bb5');
   }
   function drawFail() {
     panel(640, 560);
@@ -464,7 +483,7 @@
   for (let i = 0; i < 4; i++) names.push('fx' + i);
   for (let n = 1; n <= 4; n++) for (let k = 0; k < 4; k++) names.push(`lvl${n}_${k}`);
   LB.loadImages('assets/', names).then(() => { state = 'title'; });
-  window.__game = () => ({ state, lvlIdx, x: pl && pl.x, y: pl && pl.y, lives, got: L && L.got, total: L && L.total, donuts: L && L.donutsGot, open: L && L.open });
+  window.__game = () => ({ state, entry: !!entry, hi, top: board && board.rows.map(r => r.n + ':' + r.s).join(' '), lvlIdx, x: pl && pl.x, y: pl && pl.y, lives, got: L && L.got, total: L && L.total, donuts: L && L.donutsGot, open: L && L.open });
   window.__dq = { loadLevel, finish: () => { L.milk.forEach(m => { m.got = true; }); L.got = L.total; L.open = true; pl.x = L.exit.x; pl.y = L.exit.y; } };
   LB.run(dt => { readTouch(); update(dt); }, draw);
 })();

@@ -8,8 +8,13 @@
   const BOX_W = 230, BOX_Y = H - 70;
   const btnSound = { x: W - 92, y: 24, w: 68, h: 68 };
   const btnExit = { x: 24, y: 20, w: 64, h: 80 };
-  const btnRetry = { x: W / 2 - 46, y: 560, w: 92, h: 92 };
-  const btnHome = { x: W / 2 + 70, y: 568, w: 76, h: 76 };
+  const btnRetry = { x: 360 - 106, y: 570, w: 92, h: 92 };
+  const btnHome = { x: 360 + 30, y: 578, w: 76, h: 76 };
+  const ACCENT = '#2f7fd1';
+  const board = new LB.Board('sc', { seed: [['BOX', 160], ['FOX', 130], ['ROC', 100], ['SHK', 80], ['MLK', 60], ['GHO', 45], ['JUS', 30], ['ADM', 20]] });
+  let entry = null, hi = -1;
+  function startEnd() { hi = -1; entry = board.qualifies(score) ? new LB.Initials() : null; if (entry) entry.layout(700, 190, 480); }
+  function saveEntry() { hi = board.add(entry.name, score); entry = null; }
   for (let i = 0; i < 90; i++) snow.push({ x: Math.random() * W, y: Math.random() * H, r: LB.rand(1.5, 4), s: LB.rand(30, 80), w: LB.rand(0, 6) });
   const PRESENT_COLOURS = [['#ef4444', '#fde047'], ['#22c55e', '#fef3c7'], ['#3b82f6', '#fbcfe8'], ['#a855f7', '#bbf7d0']];
 
@@ -26,6 +31,7 @@
   const pts = { snow: 1, present: 3, boxy: 10, reindeer: 10, foxy: 10 };
 
   LB.onKey = code => {
+    if (state === 'end' && entry) { if (endAnim > 0.9) { entry.key(code); if (entry.done) saveEntry(); } return; }
     if (code === 'Space' || code === 'Enter') {
       if (state === 'title') { state = 'play'; reset(); }
       else if (state === 'end' && endAnim > 0.9) { state = 'play'; reset(); }
@@ -35,7 +41,11 @@
     if (LB.hit(btnSound, x, y)) { LB.toggleMute(); LB.sfx.click(); return; }
     if (state === 'title') { state = 'play'; reset(); return; }
     if (state === 'play' && LB.hit(btnExit, x, y)) { state = 'title'; return; }
-    if (state === 'end' && endAnim > 0.9) { if (LB.hit(btnHome, x, y)) state = 'title'; else { state = 'play'; reset(); } return; }
+    if (state === 'end' && endAnim > 0.9) {
+      if (entry) { entry.tap(x, y); if (entry.done) saveEntry(); return; }
+      if (LB.hit(btnHome, x, y)) state = 'title'; else if (x < 660) { state = 'play'; reset(); }
+      return;
+    }
   };
   LB.bindInput();
 
@@ -77,7 +87,7 @@
     items = items.filter(it => !it.done && it.y < H + 80);
   }
   function end() {
-    state = 'end'; endAnim = 0; newBest = score > best;
+    state = 'end'; endAnim = 0; newBest = score > best; startEnd();
     if (newBest) { best = score; LB.save('sc_best', best); }
   }
 
@@ -162,21 +172,27 @@
     ctx.drawImage(bot, 0, H - (H / 2) * e, W, bh);
     if (endAnim < 0.85) return;
     ctx.globalAlpha = (endAnim - 0.85) / 0.15;
-    LB.drawCentered(ctx, 'logo', W / 2, 150, 0.6);
-    LB.text(ctx, 'SCORE', W / 2 - 170, 330, 40, '#8a5a1d', 'center');
-    LB.drawDigits(ctx, 'score_digits', score, W / 2 - 170, 362, 80);
-    ctx.drawImage(LB.img('record_text'), W / 2 + 170 - 95, 318, 190, 45);
-    LB.drawDigits(ctx, 'record_digits', best, W / 2 + 170, 372, 62);
-    if (newBest) LB.text(ctx, 'NEW RECORD!', W / 2, 480, 44, '#fff', 'center', '#e8495a');
-    else LB.drawCentered(ctx, 'foxy', W / 2, 470, 1.1, Math.sin(t * 3) * 0.1);
-    LB.iconButton(ctx, btnRetry, 'retry', '#fff');
-    LB.drawImg(ctx, 'exit', btnHome.x, btnHome.y - 8, 64, 80);
-    LB.text(ctx, 'Tap to play again', W / 2, 690, 26, '#8a5a1d');
+    const LX = 360;
+    LB.drawCentered(ctx, 'logo', LX, 150, 0.5);
+    LB.text(ctx, 'SCORE', LX, 270, 36, '#8a5a1d', 'center');
+    LB.drawDigits(ctx, 'score_digits', score, LX, 296, 70);
+    ctx.drawImage(LB.img('record_text'), LX - 85, 392, 170, 40);
+    LB.drawDigits(ctx, 'record_digits', best, LX, 440, 54);
+    if (newBest) LB.text(ctx, 'NEW RECORD!', LX, 524, 34, '#fff', 'center', '#e8495a');
+    if (entry) entry.draw(ctx, t, ACCENT);
+    else board.draw(ctx, 700, 92, 480, 520, 'Top 10', hi, ACCENT);
+    if (!entry) {
+      LB.iconButton(ctx, btnRetry, 'retry', '#fff');
+      LB.drawImg(ctx, 'exit', btnHome.x, btnHome.y - 8, 64, 80);
+      LB.text(ctx, 'Tap to play again', LX, 690, 26, '#8a5a1d');
+    }
     ctx.globalAlpha = 1;
   }
 
+
   LB.loadImages('assets/', ['bg', 'boxy', 'reindeer', 'foxy', 'end_top', 'end_bottom', 'logo', 'score_digits', 'record_digits', 'record_text', 'volume', 'exit'])
     .then(() => { state = 'title'; });
-  window.__game = () => ({ state, score, lives, items: items.length });
+  window.__game = () => ({ state, score, lives, items: items.length, entry: !!entry, hi, top: board.rows.map(r => r.n + ':' + r.s).join(' '), setScore: 0 });
+  window.__sc = { end: v => { score = v; end(); } };
   LB.run(update, draw);
 })();
