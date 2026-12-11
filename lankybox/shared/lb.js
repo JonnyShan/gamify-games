@@ -82,6 +82,7 @@
     try { if (bgmWanted && !LB.muted && !document.hidden) { const p = bgm.play(); if (p && p.catch) p.catch(() => {}); } else bgm.pause(); } catch (e) {}
   };
   document.addEventListener('visibilitychange', () => LB.syncMusic());
+  LB.musicRate = r => { try { if (bgm) bgm.playbackRate = r; } catch (e) {} };
   LB.tone = (f1, f2, dur, type, vol) => {
     if (LB.muted || !actx) return;
     const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();

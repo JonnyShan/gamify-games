@@ -7,7 +7,7 @@
   const CREW = { boxy: 10, reindeer: 10, foxy: 10, ghosty: 15, milky: 15, lankybot: 20, shark: 25, sticky: 30 };
   const CREWK = Object.keys(CREW);
   const MAXL = 5;
-  let heartFx = [], boxSquash = 0;
+  let heartFx = [], boxSquash = 0, rim = [], feverT = 0, stormT = 0, stormClock = 0, playT = 0, banner = null;
   let state = 'loading';
   let t = 0, score = 0, best = LB.load('scp_best', 0), lives = MAXL, spawnT = 0, level = 0, endAnim = 0, newBest = false, shake = 0;
   let combo = 0, mult = 1, bigT = 0, freezeT = 0, magnetT = 0, caughtCrew = {};
@@ -25,7 +25,7 @@
   const PC = [['#ef4444', '#fde047'], ['#22c55e', '#fef3c7'], ['#3b82f6', '#fbcfe8'], ['#a855f7', '#bbf7d0']];
   const boxW = () => bigT > 0 ? 360 : 230;
 
-  function reset() { heartFx = []; boxSquash = 0; score = 0; lives = MAXL; items = []; fx = []; spawnT = 0.6; level = 0; combo = 0; mult = 1; bigT = freezeT = magnetT = 0; caughtCrew = {}; box.x = box.tx = W / 2; }
+  function reset() { rim = []; feverT = 0; stormT = 0; stormClock = 0; playT = 0; banner = null; LB.musicRate(1); heartFx = []; boxSquash = 0; score = 0; lives = MAXL; items = []; fx = []; spawnT = 0.6; level = 0; combo = 0; mult = 1; bigT = freezeT = magnetT = 0; caughtCrew = {}; box.x = box.tx = W / 2; }
   function spawn() {
     const r = Math.random(), coal = Math.min(0.26, 0.09 + level * 0.02);
     let k;
@@ -89,9 +89,17 @@
     box.tx = LB.clamp(box.tx, bw / 2, W - bw / 2);
     box.x += (box.tx - box.x) * Math.min(1, dt * 16);
 
+    playT += dt; stormClock += dt;
+    if (banner) { banner.t += dt; if (banner.t > 1.6) banner = null; }
+    for (const r of rim) r.t += dt;
+    if (feverT > 0) { feverT -= dt; if (feverT <= 0) { feverT = 0; combo = 0; LB.musicRate(1); } }
+    if (stormT > 0) {
+      stormT -= dt;
+      if (Math.random() < dt / 0.11) items.push({ k: 'present', storm: true, pc: Math.floor(Math.random() * 4), x: LB.rand(70, W - 70), y: -60, vy: LB.rand(300, 420), rot: LB.rand(-1, 1), vr: LB.rand(-3, 3) });
+    } else if (stormClock >= 30) { stormClock = 0; stormT = 5; banner = { text: 'PRESENT STORM!', t: 0, c: '#e8495a' }; LB.sfx.win(); }
     for (const h of heartFx) h.t += dt; heartFx = heartFx.filter(h => h.t < 0.8); boxSquash = Math.max(0, boxSquash - dt);
     spawnT -= dt * (freezeT > 0 ? 0.6 : 1);
-    if (spawnT <= 0) { spawn(); spawnT = Math.max(0.32, (score < 15 ? 1.05 : 0.85) - level * 0.05) * LB.rand(0.75, 1.2); }
+    if (spawnT <= 0 && stormT <= 0) { spawn(); spawnT = Math.max(0.32, (score < 15 ? 1.05 : 0.85) - level * 0.05) * LB.rand(0.75, 1.2); }
     const sp = freezeT > 0 ? 0.35 : 1;
     for (const it of items) {
       it.y += it.vy * dt * sp; it.rot += it.vr * dt * sp;
@@ -106,7 +114,8 @@
           LB.sfx.bonus(); burst(it.x, BOX_Y - 60, 14, ['#fde047', '#60a5fa', '#f472b6', '#fff'], 220);
           fx.push({ k: 'txt', text: { big: 'GIANT BOX!', freeze: 'FREEZE!', magnet: 'MAGNET!' }[it.k], x: it.x, y: BOX_Y - 130, t: 0, life: 1, c: ACCENT });
         } else {
-          combo++; const p = value(it) * mult; score += p; boxSquash = 0.18;
+          combo++; const p = value(it) * mult * (feverT > 0 ? 2 : 1); score += p; boxSquash = 0.18;
+          if (it.k === 'crew') { rim.push({ who: it.who, t: 0, slot: rim.length }); if (rim.length > 7) rim.shift(); rim.forEach((r, i) => { r.slot = i; }); }
           fx.push({ k: 'drop', it: { ...it, done: false }, x: it.x, y: it.y, t: 0, life: 0.28 });
           if (it.k === 'gold') gainLife(it.x);
           if (it.k === 'crew') caughtCrew[it.who] = (caughtCrew[it.who] || 0) + 1;
@@ -114,18 +123,19 @@
           fx.push({ k: 'txt', text: '+' + p + (mult > 1 ? `  x${mult}` : ''), x: it.x, y: BOX_Y - 115, t: 0, life: 0.8, c: it.k === 'gold' ? '#ca8a04' : '#e8495a' });
           burst(it.x, BOX_Y - 60, it.k === 'gold' ? 24 : 8, it.k === 'gold' ? ['#fde047', '#facc15', '#fff'] : ['#ffffff', '#bfdbfe'], 180);
           if (combo === 10 || combo === 20) gainLife(W / 2);
+          if (combo === 20 && feverT <= 0) { feverT = 10; LB.musicRate(1.25); banner = { text: 'FEVER MODE!', t: 0, c: '#f59e0b' }; }
           if (combo === 5 || combo === 10 || combo === 20) { LB.sfx.win(); fx.push({ k: 'txt', text: `COMBO x${combo >= 20 ? 5 : combo >= 10 ? 3 : 2}!`, x: W / 2, y: 230, t: 0, life: 1.2, c: '#a855f7', big: true }); }
         }
       }
       // missed a good thing: combo resets (no life lost, kids-friendly)
-      if (!it.done && !it.missed && it.y > H - 20 && it.k !== 'coal' && it.k !== 'big' && it.k !== 'freeze' && it.k !== 'magnet') {
+      if (!it.done && !it.missed && it.y > H - 20 && !it.storm && it.k !== 'coal' && it.k !== 'big' && it.k !== 'freeze' && it.k !== 'magnet') {
         it.missed = true; burst(it.x, H - 20, 8, ['#ffffff', '#cbd5e1'], 140); loseLife(it.x, 'Missed!');
       }
     }
     items = items.filter(it => !it.done && it.y < H + 90);
   }
   function end() {
-    state = 'end'; endAnim = 0; newBest = score > best;
+    state = 'end'; endAnim = 0; LB.musicRate(1); newBest = score > best;
     if (newBest) { best = score; LB.save('scp_best', best); }
     startEnd();
   }
@@ -150,6 +160,12 @@
     ctx.save(); ctx.translate(box.x, H - 4); ctx.scale(1 + (1 - sq) * 0.6, sq);
     ctx.fillStyle = 'rgba(60,90,130,0.18)'; ctx.beginPath(); ctx.ellipse(0, -2, bw * 0.42, 10, 0, 0, 7); ctx.fill();
     ctx.drawImage(im, -bw / 2, -h, bw, h); ctx.restore();
+    // caught crew sit along the rim and wave
+    const n = rim.length;
+    rim.forEach((r, i) => {
+      const pop = Math.min(1, r.t * 5), x = box.x + (n === 1 ? 0 : (i / (n - 1) - 0.5) * bw * 0.72), y = H - h * 0.83 - Math.sin(t * 6 + i) * 3;
+      LB.drawCentered(ctx, 'c_' + r.who, x, y - 18 * pop, 0.5 * (0.6 + 0.4 * pop), Math.sin(t * 5 + i * 1.7) * 0.18);
+    });
   }
 
   function drawSoundBtn() {
@@ -171,12 +187,13 @@
     const bg = LB.img('bg_day'); if (bg) ctx.drawImage(bg, (W - bg.width * H / bg.height) / 2, 0, bg.width * H / bg.height, H);
     if (state === 'loading') { ctx.restore(); LB.text(ctx, 'Loading...', W / 2, H / 2, 48, '#fff', 'center', '#7b4a9e'); return; }
     if (freezeT > 0) { ctx.fillStyle = 'rgba(150,200,255,0.22)'; ctx.fillRect(0, 0, W, H); }
+    if (feverT > 0) { ctx.fillStyle = `rgba(253,224,71,${0.16 + Math.sin(t * 8) * 0.06})`; ctx.fillRect(0, 0, W, H); }
     if (state === 'play' || state === 'end') {
       items.forEach(drawItem);
       for (const f of fx) if (f.k === 'drop') { const k = f.t / f.life; ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.translate(box.x + (f.x - box.x) * (1 - k), f.y + k * 60); ctx.scale(1 - k * 0.5, 1 - k * 0.5); ctx.translate(-f.it.x, -f.it.y); drawItem(f.it); ctx.restore(); }
       drawBox();
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; for (const s of snow) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+    ctx.fillStyle = feverT > 0 ? 'rgba(250,204,21,0.95)' : 'rgba(255,255,255,0.85)'; for (const s of snow) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r * (feverT > 0 ? 1.4 : 1), 0, 7); ctx.fill(); }
     for (const f of fx) {
       const a = 1 - f.t / f.life; ctx.globalAlpha = a;
       if (f.k === 'dot') { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 5, 0, 7); ctx.fill(); }
@@ -204,7 +221,10 @@
       LB.drawDigits(ctx, 'score_digits', score, W / 2, 26, 72);
       LB.drawImg(ctx, 'exit', btnExit.x, btnExit.y, btnExit.w, btnExit.h);
       for (let i = 0; i < MAXL; i++) heart(128 + i * 50, 58, i);
-      if (mult > 1) LB.text(ctx, `COMBO x${mult}`, W / 2, 130, 36, '#fff', 'center', '#a855f7');
+      if (banner) { const k = banner.t, sc = k < 0.25 ? k / 0.25 * 1.2 : 1.2 - Math.min(0.2, (k - 0.25)); ctx.save(); ctx.globalAlpha = k > 1.3 ? (1.6 - k) / 0.3 : 1; ctx.translate(W / 2, 260); ctx.scale(sc, sc); LB.text(ctx, banner.text, 0, 0, 72, '#fff', 'center', banner.c); ctx.restore(); }
+      if (feverT > 0) LB.text(ctx, `FEVER x2  ${Math.ceil(feverT)}s`, W / 2, 130, 36, '#fff', 'center', '#f59e0b');
+      else if (stormT > 0) LB.text(ctx, `PRESENT STORM  ${Math.ceil(stormT)}s`, W / 2, 130, 34, '#fff', 'center', '#e8495a');
+      else if (mult > 1) LB.text(ctx, `COMBO x${mult}`, W / 2, 130, 36, '#fff', 'center', '#a855f7');
       else if (combo > 0) LB.text(ctx, `${combo} in a row`, W / 2, 130, 26, '#fff', 'center', '#7b4a9e');
       let x = 290;
       for (const [k, v, max] of [['star', bigT, 8], ['slow', freezeT, 5], ['magnet', magnetT, 7]]) {
@@ -248,7 +268,7 @@
 
   LB.loadImages('assets/', ['openbox', 'snowball', 'coal', 'present0', 'present1', 'present2', 'present3', 'heart', 'heart_broken', 'bg_day', 'end_top', 'end_bottom', 'logo', 'score_digits', 'record_digits', 'record_text', 'volume', 'exit', 'gold',
     'pu_star', 'pu_slow', 'pu_magnet', ...CREWK.map(c => 'c_' + c)]).then(() => { state = 'title'; });
-  window.__game = () => ({ state, score, lives, maxl: MAXL, combo, mult, items: items.length, entry: !!entry });
-  window.__sc = { end: v => { score = v; end(); } };
+  window.__game = () => ({ state, rim: rim.length, feverT, stormT, score, lives, maxl: MAXL, combo, mult, items: items.length, entry: !!entry });
+  window.__sc = { end: v => { score = v; end(); }, fever: () => { feverT = 10; LB.musicRate(1.25); banner = { text: 'FEVER MODE!', t: 0, c: '#f59e0b' }; }, storm: () => { stormClock = 30; }, crew: () => { for (const w of CREWK.slice(0, 5)) rim.push({ who: w, t: 0 }); } };
   LB.run(update, draw);
 })();
