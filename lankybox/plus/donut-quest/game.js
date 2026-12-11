@@ -7,7 +7,7 @@
   const FNAMES = { ghosty: 'Ghosty', milky: 'Milky', lankybot: 'LankyBot', shark: 'Thicc Shark', sticky: "Sticky n' Canny", foxy: 'Foxy', reindeer: 'Reindeer Boxy', boxy: 'Boxy' };
   const soil = ['#8a5a2b', '#6b4423', '#5b2a7a', '#5a3020'];
   const T = 64, ROWS = 11, TOP = H - ROWS * T;          // level drawn so row 10 sits on the bottom edge
-  const GRAV = 2100, RUN = 340, ACC = 2600, FRIC = 2400, JUMP = -900, JUMP2 = -780, SPRING = -1350;
+  const GRAV = 2100, RUN = 360, ACC = 2800, FRIC = 2400, JUMP = -1200, JUMP2 = -1100, SPRING = -1550;  // ~5 tiles first jump, ~9 tiles with the double jump
   const PW = 44, PH = 110;                                // player hitbox
 
   let state = 'loading';     // loading | title | levels | play | paused | dying | complete | fail
@@ -113,6 +113,7 @@
       for (let tx = x0; tx <= x1; tx++) if (ty >= 0 && solidAt(tx, ty)) { pl.y = TOP + (ty + 1) * T + PH; pl.vy = 0; break; }
     }
     pl.x = LB.clamp(pl.x, PW / 2, L.w * T - PW / 2);
+    if (pl.y - PH < 4) { pl.y = PH + 4; if (pl.vy < 0) pl.vy = 0; }
     pl.anim += dt * (pl.onGround ? Math.abs(pl.vx) / 40 : 0);
     if (pl.y > H + 120) hurt(true);
   }
@@ -304,40 +305,29 @@
     }
   }
   function drawSpike(s) {
-    const x = s.x - cam, y = s.y;
-    for (let i = 0; i < 3; i++) {
-      const bx = x + 4 + i * 19;
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#d14d8b'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(bx, y + T); ctx.lineTo(bx + 9.5, y + 30); ctx.lineTo(bx + 19, y + T); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.moveTo(bx + 3, y + T - 4); ctx.lineTo(bx + 9.5, y + 44); ctx.lineTo(bx + 16, y + T - 4); ctx.closePath(); ctx.fill();
-    }
+    const im = LB.img('spike'); const x = s.x - cam, h = im.height * T / im.width;
+    ctx.drawImage(im, x, s.y + T - h + 2, T, h);
   }
+
   function drawBlob(b) {
-    const x = b.x - cam, y = b.y;
+    const x = b.x - cam, y = b.y, im = LB.img('blob');
     if (!b.alive) { if (b.squash > 0.5) return; ctx.globalAlpha = 1 - b.squash * 2; }
-    const sq = b.alive ? 1 + Math.sin(t * 10 + b.x) * 0.06 : 0.3;
-    ctx.save(); ctx.translate(x, y); ctx.scale(1 / sq, sq);
-    ctx.fillStyle = '#7c3aed'; ctx.beginPath(); ctx.ellipse(0, -24, 28, 24, 0, Math.PI, 0); ctx.lineTo(28, 0); ctx.lineTo(-28, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-10, -34, 8, 5, -0.5, 0, 7); ctx.fill();
-    const d = Math.sign(b.vx) * 4;
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-9 + d, -26, 7, 0, 7); ctx.arc(9 + d, -26, 7, 0, 7); ctx.fill();
-    ctx.fillStyle = '#1f1235'; ctx.beginPath(); ctx.arc(-8 + d * 1.4, -25, 3.5, 0, 7); ctx.arc(10 + d * 1.4, -25, 3.5, 0, 7); ctx.fill();
+    const sq = b.alive ? 1 + Math.sin(t * 10 + b.x) * 0.06 : 0.35;
+    ctx.save(); ctx.translate(x, y); ctx.scale((b.vx > 0 ? -1 : 1) / sq, sq);
+    ctx.drawImage(im, -im.width / 2, -im.height + 2);
     ctx.restore(); ctx.globalAlpha = 1;
   }
+
   function drawSpring(s) {
-    const x = s.x - cam, y = s.y, c = s.k > 0 ? 10 : 0;
-    ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 5;
-    ctx.beginPath(); for (let i = 0; i < 4; i++) { ctx.moveTo(x + 16, y + T - 6 - i * (6 - c / 3)); ctx.lineTo(x + 48, y + T - 9 - i * (6 - c / 3)); } ctx.stroke();
-    ctx.fillStyle = '#f472b6'; LB.roundRect(ctx, x + 4, y + 26 + c, T - 8, 16, 8); ctx.fill();
-    ctx.fillStyle = '#fbcfe8'; LB.roundRect(ctx, x + 12, y + 31 + c, T - 24, 4, 2); ctx.fill();
+    const im = LB.img('spring'), x = s.x - cam, sq = s.k > 0 ? 0.7 : 1, h = im.height * sq;
+    ctx.drawImage(im, x + (T - im.width) / 2, s.y + T - h + 2, im.width, h);
   }
+
   function drawFlag(f) {
-    const x = f.x - cam, y = f.y;
-    ctx.fillStyle = '#8b5e34'; ctx.fillRect(x - 3, y - 110, 6, 110);
-    ctx.fillStyle = f.on ? '#22c55e' : '#e5e7eb';
-    const wave = Math.sin(t * 6) * 4;
-    ctx.beginPath(); ctx.moveTo(x + 3, y - 108); ctx.lineTo(x + 52, y - 92 + wave); ctx.lineTo(x + 3, y - 74); ctx.closePath(); ctx.fill();
+    const im = LB.img(f.on ? 'flag_on' : 'flag_off'), x = f.x - cam;
+    ctx.drawImage(im, x - im.width / 2, f.y - im.height + 2);
   }
+
   function drawExit() {
     const e = L.exit, x = e.x - cam, y = e.y, im = LB.img('door');
     const h = 200, w = im.width * h / im.height;
@@ -407,9 +397,9 @@
     ctx.beginPath(); ctx.moveTo(cx + d * 26, cy); ctx.lineTo(cx - d * 16, cy - 28); ctx.lineTo(cx - d * 16, cy + 28); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.45;
   }
   function heart(x, y, full) {
-    ctx.save(); ctx.translate(x, y); ctx.fillStyle = full ? '#ef4472' : 'rgba(255,255,255,0.6)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, 14); ctx.bezierCurveTo(-26, -4, -12, -24, 0, -10); ctx.bezierCurveTo(12, -24, 26, -4, 0, 14); ctx.fill(); ctx.stroke(); ctx.restore();
+    const im = LB.img(full ? 'heart' : 'heart_broken'); ctx.save(); if (!full) ctx.globalAlpha = 0.6; ctx.drawImage(im, x - im.width / 2, y - im.height / 2); ctx.restore();
   }
+
   function panel(w, h) {
     ctx.fillStyle = 'rgba(40,10,60,0.45)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#fff'; LB.roundRect(ctx, W / 2 - w / 2, H / 2 - h / 2, w, h, 40); ctx.fill();
@@ -502,7 +492,7 @@
     LB.iconButton(ctx, { x: W / 2 + 10, y: 520, w: 96, h: 96 }, 'levels', '#fde7f3');
   }
 
-  const names = ['world1.jpg', 'world2.jpg', 'world3.jpg', 'world4.jpg', 'plat1', 'plat2', 'plat3', 'plat4', 'door', ...FRIENDS.map(f => 'c_' + f), 'title', 'ground', 'play', 'dizzy', 'win_full', 'win_empty', 'donut', 'donut_hud', 'ring', 'lock'];
+  const names = ['world1.jpg', 'world2.jpg', 'world3.jpg', 'world4.jpg', 'plat1', 'plat2', 'plat3', 'plat4', 'door', ...FRIENDS.map(f => 'c_' + f), 'spike', 'blob', 'spring', 'flag_on', 'flag_off', 'heart', 'heart_broken', 'title', 'ground', 'play', 'dizzy', 'win_full', 'win_empty', 'donut', 'donut_hud', 'ring', 'lock'];
   for (let i = 0; i < 16; i++) names.push('j' + i);
   for (let i = 0; i < 5; i++) names.push('milk' + i);
   for (let i = 0; i < 4; i++) names.push('fx' + i);

@@ -138,7 +138,7 @@
             if (k.k === 'magnet') { magnetT = 8; pops.push({ x: k.x, y: k.y - 40, t: 0, text: 'Present magnet!' }); }
             if (k.k === 'slow') { slowT = 6; pops.push({ x: k.x, y: k.y - 40, t: 0, text: 'Slow-mo!' }); }
           }
-          for (let i = 0; i < 12; i++) sparks.push({ x: k.x, y: k.y, vx: LB.rand(-220, 220), vy: LB.rand(-260, 60), t: 0, life: 0.6, c: ['#fde047', '#f472b6', '#60a5fa', '#fff'][i % 4] });
+          for (let i = 0; i < 12; i++) sparks.push({ x: k.x, y: k.y, vx: LB.rand(-220, 220), vy: LB.rand(-260, 60), t: 0, life: 0.6, c: ['#f2c94c', '#f4a7bb', '#9fd3f0', '#fff'][i % 4] });
         }
       }
       pickups = pickups.filter(k => !k.got && k.x > -100);
@@ -163,8 +163,8 @@
     for (let i = 0; i < 4; i++) {
       const xx = x + i * w;
       if (xx > W || xx + w < 0) continue;
-      if (i % 2 === 0) ctx.drawImage(im, xx, 0, w + 1, h);
-      else { ctx.save(); ctx.translate(xx + w, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, w + 1, h); ctx.restore(); }
+      if (i % 2 === 0) ctx.drawImage(im, 2, 0, im.width - 4, im.height, xx - 1, 0, w + 2, h);
+      else { ctx.save(); ctx.translate(xx + w, 0); ctx.scale(-1, 1); ctx.drawImage(im, 2, 0, im.width - 4, im.height, -1, 0, w + 2, h); ctx.restore(); }
     }
     ctx.globalAlpha = 1;
   }
@@ -186,27 +186,16 @@
   const PC = [['#ef4444', '#fde047'], ['#22c55e', '#fef3c7'], ['#3b82f6', '#fbcfe8'], ['#a855f7', '#bbf7d0']];
   function drawPickup(k) {
     const bob = Math.sin(t * 4 + k.x * 0.01) * 6;
-    if (k.k === 'present') {
-      ctx.save(); ctx.translate(k.x, k.y + bob); ctx.rotate(Math.sin(t * 2 + k.x) * 0.15);
-      const c = PC[k.c];
-      ctx.fillStyle = 'rgba(0,0,0,0.15)'; LB.roundRect(ctx, -26, -20, 56, 50, 6); ctx.fill();
-      ctx.fillStyle = c[0]; LB.roundRect(ctx, -28, -24, 56, 50, 6); ctx.fill();
-      ctx.fillStyle = c[1]; ctx.fillRect(-5, -24, 10, 50); ctx.fillRect(-28, -4, 56, 9);
-      ctx.beginPath(); ctx.ellipse(-11, -29, 11, 7, -0.5, 0, 7); ctx.ellipse(11, -29, 11, 7, 0.5, 0, 7); ctx.fill();
-      ctx.restore();
-    } else if (k.k === 'gold') LB.drawCentered(ctx, 'gold', k.x, k.y + bob, 0.55, Math.sin(t * 3) * 0.1);
-    else {
-      ctx.save(); ctx.globalAlpha = 0.5 + Math.sin(t * 6) * 0.2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(k.x, k.y + bob, 52, 0, 7); ctx.fill(); ctx.restore();
-      LB.drawCentered(ctx, 'pu_' + k.k, k.x, k.y + bob, 0.85);
-    }
+    if (k.k === 'present') LB.drawCentered(ctx, 'present' + k.c, k.x, k.y + bob, 0.85, Math.sin(t * 2 + k.x) * 0.15);
+    else if (k.k === 'gold') LB.drawCentered(ctx, 'gold', k.x, k.y + bob, 0.7, Math.sin(t * 3) * 0.1);
+    else LB.drawCentered(ctx, 'pu_' + k.k, k.x, k.y + bob, 0.8 + Math.sin(t * 6) * 0.04);
   }
   function drawPlayer(cx, cy, rot) {
     LB.drawCentered(ctx, 'c_' + CHARS[charIdx], cx, cy, 0.95, rot);
     if (shield) {
-      ctx.save(); ctx.globalAlpha = 0.35 + Math.sin(t * 8) * 0.1;
-      const g = ctx.createRadialGradient(cx - 15, cy - 20, 10, cx, cy, 72); g.addColorStop(0, '#e0f2fe'); g.addColorStop(1, '#38bdf8');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 72, 0, 7); ctx.fill();
-      ctx.globalAlpha = 0.8; ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = '#7dd3fc'; ctx.beginPath(); ctx.arc(cx, cy, 70, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1; ctx.lineWidth = 4; ctx.strokeStyle = '#5b3a1e'; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(cx - 30, cy - 36, 14, 8, -0.6, 0, 7); ctx.fill(); ctx.restore();
     }
   }
   function drawSoundBtn() {
@@ -297,7 +286,7 @@
   }
 
   LB.loadImages('assets/', ['bg_day', 'cane_top', 'cane_bottom', 'end_top', 'end_bottom', 'logo', 'score_digits', 'record_digits', 'record_text', 'volume', 'exit',
-    'gold', 'pu_shield', 'pu_magnet', 'pu_slow', ...CHARS.map(c => 'c_' + c)]).then(() => {
+    'gold', 'pu_shield', 'pu_magnet', 'pu_slow', 'present0', 'present1', 'present2', 'present3', ...CHARS.map(c => 'c_' + c)]).then(() => {
     const n = new Image(); n.onload = () => { LB.images.bg_night = n; }; n.src = 'assets/bg_night.jpg';
     state = 'title'; reset();
   });
