@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>LankyBox Games</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;background:#eaf5fc;color:#3b2352}
+.hero{position:relative;background:url(thumbs/hero.jpg) center/cover;min-height:340px;display:flex;align-items:flex-end;justify-content:center}
+.hero h1{margin:0 0 22px;font-size:clamp(28px,5vw,52px);color:#fff;text-shadow:0 3px 0 #7b4a9e,0 0 18px rgba(123,74,158,.6);text-align:center}
+main{max-width:1100px;margin:-10px auto 40px;padding:0 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.card{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 8px 24px rgba(60,30,90,.12);display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .15s}
+.card:hover{transform:translateY(-4px)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.card div{padding:16px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h2{margin:0;font-size:24px;color:#7b4a9e}
+.card p{margin:0;font-size:16px;line-height:1.45;color:#5b4a6b;flex:1}
+.play{align-self:flex-start;background:#e8495a;color:#fff;border-radius:999px;padding:10px 26px;font-weight:700;font-size:18px}
+.card.donut .play{background:#d946a0}.card.snow .play{background:#2f7fd1}
+footer{text-align:center;color:#8b7a9b;font-size:14px;padding:0 0 30px}
+</style>
+</head>
+<body>
+<header class="hero"><h1>LankyBox Games</h1></header>
+<main>
+  <a class="card" href="candy-cane-flyer/">
+    <img src="thumbs/candy-cane-flyer.jpg" alt="Candy Cane Flyer gameplay">
+    <div><h2>Candy Cane Flyer</h2><p>Tap to fly Boxy, Reindeer Boxy or Foxy between the candy canes. How far can you go?</p><span class="play">Play</span></div>
+  </a>
+  <a class="card donut" href="donut-quest/">
+    <img src="thumbs/donut-quest.jpg" alt="Justin's Donut Quest gameplay">
+    <div><h2>Justin's Donut Quest</h2><p>Run and jump through 12 levels, grab every milk carton and find all the donuts.</p><span class="play">Play</span></div>
+  </a>
+  <a class="card snow" href="snow-catch/">
+    <img src="thumbs/snow-catch.jpg" alt="Snow Catch gameplay">
+    <div><h2>Snow Catch</h2><p>Slide the LankyBox box to catch snowballs, presents and friends. Watch out for coal!</p><span class="play">Play</span></div>
+  </a>
+</main>
+<footer>Works on phones, tablets and computers.</footer>
+</body>
+</html>
