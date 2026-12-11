@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>LankyBox Leaderboards</title>
+<style>
+/* LankyBox leaderboards: a scoreboard on a winter night; three big boards, Donut Quest by level */
+:root{--night:#1d1747;--ink:#3b2352;--purple:#7b4a9e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:"Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;color:var(--ink);background:linear-gradient(to bottom,rgba(29,23,71,0) 0,rgba(29,23,71,0) 360px,var(--night) 640px),url(../thumbs/hero.jpg) center top/100% auto no-repeat,var(--night);overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{text-align:center;padding:34px 16px 18px;color:#fff}
+header img{width:min(220px,48vw);filter:drop-shadow(0 8px 16px rgba(0,0,0,.35))}
+h1{margin:6px 0 0;font-size:clamp(32px,6vw,54px);line-height:1.05;text-shadow:0 4px 0 var(--purple),0 0 22px rgba(255,140,210,.5)}
+header p{margin:10px 0 0;color:#efe9ff;font-size:18px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.back{display:inline-block;margin-top:14px;color:#fff;font-weight:700;text-decoration:none;border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:8px 18px}
+.status{max-width:760px;margin:0 auto 18px;text-align:center;color:#fff;background:rgba(255,255,255,.14);border-radius:16px;padding:12px 16px;font-size:16px}
+</style>
+<header>
+  <img src="../thumbs/logo.png" alt="LankyBox">
+  <h1>Leaderboards</h1>
+  <p>The top players across all the LankyBox games.</p>
+  <a class="back" href="../">Back to the games</a>
+</header>
+<div class="status" id="status">Loading scores...</div>
+
+<style>
+main{max-width:1180px;margin:0 auto;padding:0 18px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.board{background:#fff;border-radius:26px;padding:18px 20px 20px;box-shadow:0 14px 34px rgba(0,0,0,.35);border-top:10px solid var(--c)}
+.board h2{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:24px;color:var(--c)}
+.board h2 img{width:52px;height:52px;object-fit:contain}
+.board .sub{margin:0 0 10px;color:#8a7a9b;font-size:14px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:2.2em 1fr auto;align-items:center;padding:8px 10px;border-radius:12px;font-size:20px;font-weight:700}
+li:nth-child(odd){background:#f6f2fb}
+li .r{color:#a08db6}
+li .s{font-variant-numeric:tabular-nums;white-space:nowrap}
+li.gold{background:#fff4c2}li.silver{background:#eef0f4}li.bronze{background:#fbe6d6}
+.empty{color:#8a7a9b;font-size:16px;padding:14px 6px}
+select{font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid #e6dcf3;margin:0 0 10px;color:var(--ink);background:#fff}
+.flyer{--c:#e8495a}.snow{--c:#2f7fd1}.donut{--c:#d946a0}
+footer{text-align:center;color:#b9aee0;font-size:14px;padding:0 16px 30px}
+</style>
+<main>
+  <section class="board flyer"><h2><img src="../candy-cane-flyer/assets/c_foxy.png" alt="">Candy Cane Flyer</h2><p class="sub">Highest score</p><ol id="b-flyer"></ol></section>
+  <section class="board snow"><h2><img src="../snow-catch/assets/c_shark.png" alt="">Snow Catch</h2><p class="sub">Highest score</p><ol id="b-snow"></ol></section>
+  <section class="board donut"><h2><img src="../donut-quest/assets/c_milky.png" alt="">Justin's Donut Quest</h2><p class="sub">Fastest time for each level</p>
+    <select id="lvl" aria-label="Level"></select><ol id="b-donut"></ol></section>
+</main>
+<footer>Scores update as people play. Only three-letter initials are shown.</footer>
+
+<script src="../config.js"></script>
+<script>
+{
+  const URL_ = window.LB_SCORES_URL || '';
+  const names = ['First Steps', 'Hop Along', 'Spring Fling', 'Blob Patrol', 'Up and Over', 'Milk Run', 'Sprinkle Steps', 'Bounce House', 'High Road', 'Candy Canyon', 'Frosting Falls', 'The Big Donut'];
+  const sel = document.getElementById('lvl');
+  names.forEach((n, i) => { const o = document.createElement('option'); o.value = 'donut' + (i + 1); o.textContent = `${Math.floor(i / 3) + 1}-${i % 3 + 1}  ${n}`; sel.appendChild(o); });
+  let all = null;
+  function render(id, rows, fmt) {
+    const ol = document.getElementById(id); ol.textContent = '';
+    if (!rows || !rows.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'No scores yet. Be the first!'; ol.appendChild(d); return; }
+    rows.forEach((r, i) => {
+      const li = document.createElement('li'); if (i < 3) li.className = ['gold', 'silver', 'bronze'][i];
+      const a = document.createElement('span'); a.className = 'r'; a.textContent = (i + 1) + '.';
+      const b = document.createElement('span'); b.textContent = String(r.name);
+      const c = document.createElement('span'); c.className = 's'; c.textContent = fmt(r.score);
+      li.append(a, b, c); ol.appendChild(li);
+    });
+  }
+  const pts = v => String(Math.round(v)), secs = v => Number(v).toFixed(1) + 's';
+  function show() {
+    render('b-flyer', all && all.flyer, pts); render('b-snow', all && all.snow, pts); render('b-donut', all && all[sel.value], secs);
+  }
+  sel.addEventListener('change', show);
+  async function load() {
+    const st = document.getElementById('status');
+    if (!URL_) { st.textContent = 'The shared leaderboards are being switched on. Check back soon!'; show(); return; }
+    try {
+      const r = await fetch(URL_ + '/all', { cache: 'no-store' }); all = await r.json();
+      st.textContent = 'Live scores from everyone playing. Updates every 30 seconds.';
+    } catch (e) { st.textContent = 'Could not load scores right now. Please try again in a minute.'; }
+    show();
+  }
+  load(); setInterval(load, 30000);
+}
+</script>
+</body>
+</html>

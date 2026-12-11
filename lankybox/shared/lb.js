@@ -164,12 +164,32 @@
 
 
   // ---------- leaderboard (top 10, saved on this device) + arcade initials entry
+  // ---------- online scores (shared leaderboard). Empty URL = this-device-only boards.
+  LB.SCORES_URL = window.LB_SCORES_URL || '';
+  LB.remoteTop = async (game) => {
+    if (!LB.SCORES_URL) return null;
+    try { const r = await fetch(LB.SCORES_URL + '/top?game=' + encodeURIComponent(game), { cache: 'no-store' }); if (!r.ok) return null; const j = await r.json(); return j.rows || null; } catch (e) { return null; }
+  };
+  LB.remoteSubmit = async (game, name, score) => {
+    if (!LB.SCORES_URL) return false;
+    try { const r = await fetch(LB.SCORES_URL + '/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game, name, score }) }); return r.ok; } catch (e) { return false; }
+  };
   LB.Board = class {
     constructor(key, opts) {
+      this.remote = opts && opts.remote; this.online = false;
       this.key = 'board_' + key; this.lower = !!(opts && opts.lowerBetter); this.fmt = (opts && opts.fmt) || (v => String(v));
       this.max = (opts && opts.max) || 10;
       this.rows = LB.load(this.key, null) || ((opts && opts.seed) || []).map(r => ({ n: r[0], s: r[1], seed: true }));
       this.sort();
+      this.refresh();
+    }
+    async refresh(mark) {
+      if (!this.remote) return;
+      const rows = await LB.remoteTop(this.remote);
+      if (!rows) return;
+      this.online = true; this.rows = rows.map(r => ({ n: r.name, s: r.score }));
+      this.sort();
+      if (mark && this.onHi) this.onHi(this.rows.findIndex(r => r.n === mark.n && r.s === mark.s));
     }
     sort() { this.rows.sort((a, b) => this.lower ? a.s - b.s : b.s - a.s); this.rows = this.rows.slice(0, this.max); }
     qualifies(v) {
@@ -179,7 +199,8 @@
       return this.lower ? v < last : v > last;
     }
     add(n, v) {
-      const r = { n, s: v, at: Date.now() }; this.rows.push(r); this.sort(); LB.save(this.key, this.rows);
+      const r = { n, s: v, at: Date.now() }; this.rows.push(r); this.sort(); if (!this.online) LB.save(this.key, this.rows);
+      if (this.remote) LB.remoteSubmit(this.remote, n, v).then(ok => { if (ok) this.refresh({ n, s: v }); });
       return this.rows.indexOf(r);
     }
     // draw the list inside a box; hi = index to highlight
@@ -187,7 +208,7 @@
       ctx.save();
       ctx.fillStyle = 'rgba(255,255,255,0.92)'; LB.roundRect(ctx, x, y, w, h, 26); ctx.fill();
       ctx.lineWidth = 5; ctx.strokeStyle = accent || '#e8495a'; ctx.stroke();
-      LB.text(ctx, title, x + w / 2, y + 38, 34, accent || '#e8495a');
+      LB.text(ctx, this.online ? title + ' (everyone)' : title, x + w / 2, y + 38, this.online ? 28 : 34, accent || '#e8495a');
       const rowH = Math.min(40, (h - 80) / this.max);
       if (!this.rows.length) LB.text(ctx, 'Be the first!', x + w / 2, y + h / 2, 30, '#9b7bb5');
       this.rows.forEach((r, i) => {
@@ -232,7 +253,11 @@
       else if (code === 'ArrowRight') this.pos = Math.min(2, this.pos + 1);
       else if (code === 'Enter' || code === 'Space') this.finish();
     }
-    finish() { this.done = true; LB.save('initials', this.name); LB.sfx.win(); }
+    finish() {
+      const bad = ['ASS', 'FUK', 'FUC', 'FCK', 'SEX', 'CUM', 'DIK', 'DIC', 'COC', 'KKK', 'NIG', 'NAZ', 'FAG', 'TIT', 'PIS', 'POO', 'WTF', 'GAY', 'JEW', 'XXX', 'CNT', 'KYS', 'SHT', 'HOE', 'VAG', 'PEE'];
+      if (bad.includes(this.name)) { this.l = [0, 0, 0]; this.pos = 0; LB.sfx.hit(); return; }
+      this.done = true; LB.save('initials', this.name); LB.sfx.win();
+    }
     draw(ctx, t, accent) {
       const { x, y, w } = this.box;
       ctx.save();

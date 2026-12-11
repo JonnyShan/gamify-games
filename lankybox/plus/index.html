@@ -4,39 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>LankyBox Games: Upgraded</title>
+<title>LankyBox Games</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:"Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;background:#1e1b4b;color:#3b2352}
-.hero{position:relative;background:url(thumbs/hero.jpg) center/cover;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:24px}
-.hero h1{margin:0;font-size:clamp(30px,5.5vw,56px);color:#fff;text-shadow:0 3px 0 #7b4a9e,0 0 22px rgba(255,120,200,.7);text-align:center}
-.hero p{margin:8px 16px 0;color:#fff;font-size:18px;text-shadow:0 2px 6px rgba(0,0,0,.5);text-align:center}
-main{max-width:1100px;margin:-10px auto 30px;padding:0 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
-.card{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .15s}
-.card:hover{transform:translateY(-4px)}
-.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
-.card div{padding:16px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
-.card h2{margin:0;font-size:24px;color:#7b4a9e}
-.card ul{margin:0;padding-left:20px;font-size:15px;line-height:1.5;color:#5b4a6b;flex:1}
-.play{align-self:flex-start;background:#e8495a;color:#fff;border-radius:999px;padding:10px 26px;font-weight:700;font-size:18px}
-.card.donut .play{background:#d946a0}.card.snow .play{background:#2f7fd1}
-footer{text-align:center;color:#c4b5fd;font-size:14px;padding:0 0 30px}
+/* LankyBox arcade hub: a winter-night poster; the games are the cards, the crew peeks over them */
+:root{--ink:#3b2352;--night:#1d1747;--pink:#e8495a;--purple:#7b4a9e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:"Trebuchet MS","Arial Rounded MT Bold",system-ui,sans-serif;color:var(--ink);background:var(--night);overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="hero"><h1>LankyBox Games: Upgraded</h1><p>The whole crew, new worlds, power-ups, music and leaderboards.</p></header>
+<style>
+.hero{position:relative;min-height:440px;background:url(thumbs/hero.jpg) center 30%/cover;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 16px 90px;text-align:center}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:180px;background:linear-gradient(to bottom,rgba(29,23,71,0),var(--night))}
+.hero>*{position:relative;z-index:1}
+.hero img.logo{width:min(320px,62vw);filter:drop-shadow(0 8px 18px rgba(0,0,0,.35));animation:bob 3s ease-in-out infinite}
+.hero h1{margin:10px 0 0;font-size:clamp(34px,6vw,60px);line-height:1.05;color:#fff;text-shadow:0 4px 0 var(--purple),0 0 26px rgba(255,140,210,.55)}
+.hero p{margin:12px 0 0;color:#efe9ff;font-size:clamp(16px,2.2vw,20px);text-shadow:0 2px 8px rgba(0,0,0,.45)}
+.lb{display:inline-block;margin-top:20px;background:#fff;color:var(--purple);font-weight:800;font-size:18px;text-decoration:none;padding:12px 26px;border-radius:999px;box-shadow:0 6px 0 #c9b8e6}
+.lb:hover{transform:translateY(-2px)}
+@keyframes bob{50%{transform:translateY(-8px)}}
+</style>
+<header class="hero">
+  <img class="logo" src="thumbs/logo.png" alt="LankyBox">
+  <h1>LankyBox Games</h1>
+  <p>The whole crew, new worlds, power-ups, music and leaderboards.</p>
+  <a class="lb" href="leaderboard/">See the leaderboards</a>
+</header>
+
+<style>
+main{max-width:1180px;margin:-40px auto 0;padding:0 18px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:56px 26px;position:relative;z-index:2}
+.card{position:relative;background:#fff;border-radius:28px;padding:14px 14px 22px;box-shadow:0 14px 34px rgba(0,0,0,.35);display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .15s}
+.card:hover{transform:translateY(-6px)}
+.card .shot{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;border:4px solid var(--c)}
+.card .pal{position:absolute;right:10px;top:-52px;width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3));animation:bob 2.6s ease-in-out infinite}
+.card h2{margin:16px 8px 6px;font-size:26px;line-height:1.1;color:var(--c)}
+.card ul{margin:0 8px 16px;padding-left:20px;font-size:16px;line-height:1.5;color:#5b4a6b;flex:1}
+.play{margin:0 8px;display:block;text-align:center;background:var(--c);color:#fff;border-radius:999px;padding:13px 0;font-weight:800;font-size:20px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.flyer{--c:#e8495a}.donut{--c:#d946a0}.snow{--c:#2f7fd1}
+.donut .pal{animation-delay:.4s}.snow .pal{animation-delay:.8s}
+footer{text-align:center;color:#b9aee0;font-size:14px;padding:0 16px 34px}
+@media (max-width:600px){.hero{min-height:380px}.card .pal{width:80px;height:80px;top:-44px}}
+</style>
 <main>
-  <a class="card" href="candy-cane-flyer/">
-    <img src="thumbs/candy-cane-flyer.jpg" alt="Candy Cane Flyer upgraded gameplay at night">
-    <div><h2>Candy Cane Flyer+</h2><ul><li>Fly as any of 8 LankyBox characters</li><li>Grab presents and golden gifts</li><li>Shield, magnet and slow-mo power-ups</li><li>Day turns to northern-lights night as you score</li></ul><span class="play">Play</span></div>
+  <a class="card flyer" href="candy-cane-flyer/">
+    <img class="pal" src="candy-cane-flyer/assets/c_foxy.png" alt="">
+    <img class="shot" src="thumbs/candy-cane-flyer.jpg" alt="Candy Cane Flyer gameplay">
+    <h2>Candy Cane Flyer</h2>
+    <ul><li>Fly as any of 8 LankyBox characters</li><li>Grab presents and golden gifts</li><li>Shield, magnet and slow-mo power-ups</li><li>Day turns to northern-lights night as you score</li></ul>
+    <span class="play">Play</span>
   </a>
   <a class="card donut" href="donut-quest/">
-    <img src="thumbs/donut-quest.jpg" alt="Justin's Donut Quest upgraded candy world">
-    <div><h2>Justin's Donut Quest+</h2><ul><li>Four new hand-painted worlds</li><li>Rescue a LankyBox friend in every level</li><li>Donut-shop exits and frosting platforms</li><li>Fastest-time leaderboard for every level</li></ul><span class="play">Play</span></div>
+    <img class="pal" src="donut-quest/assets/c_milky.png" alt="">
+    <img class="shot" src="thumbs/donut-quest.jpg" alt="Justin's Donut Quest gameplay">
+    <h2>Justin's Donut Quest</h2>
+    <ul><li>12 levels across four painted worlds</li><li>Rescue a LankyBox friend in every level</li><li>Collect the milk, find all three donuts</li><li>Fastest-time leaderboard for every level</li></ul>
+    <span class="play">Play</span>
   </a>
   <a class="card snow" href="snow-catch/">
-    <img src="thumbs/snow-catch.jpg" alt="Snow Catch upgraded title screen with the whole crew">
-    <div><h2>Snow Catch+</h2><ul><li>Catch the whole crew falling from the sky</li><li>Combos up to x5 and rare golden presents</li><li>Giant box, freeze and magnet power-ups</li><li>Top 10 leaderboard</li></ul><span class="play">Play</span></div>
+    <img class="pal" src="snow-catch/assets/c_shark.png" alt="">
+    <img class="shot" src="thumbs/snow-catch.jpg" alt="Snow Catch gameplay">
+    <h2>Snow Catch</h2>
+    <ul><li>Catch the whole crew in your box</li><li>Combos, fever mode and present storms</li><li>Don't let anything hit the snow</li><li>Top 10 leaderboard</li></ul>
+    <span class="play">Play</span>
   </a>
 </main>
 <footer>Works on phones, tablets and computers.</footer>

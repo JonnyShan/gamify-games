@@ -22,7 +22,7 @@
   const fmtTime = v => v.toFixed(1) + 's';
   function boardFor(i) {
     const w = Math.max(...LEVELS[i].rows.map(r => r.length)), par = Math.round(w * T / RUN * 1.5);
-    return new LB.Board('dqp' + i, { lowerBetter: true, max: 5, fmt: fmtTime, seed: [['JUS', par], ['ADM', Math.round(par * 1.25)], ['BOX', Math.round(par * 1.5)]] });
+    return new LB.Board('dqp' + i, { remote: 'donut' + (i + 1), lowerBetter: true, max: 5, fmt: fmtTime, seed: [['JUS', par], ['ADM', Math.round(par * 1.25)], ['BOX', Math.round(par * 1.5)]] });
   }
   const touch = { left: false, right: false, jump: false };
 
@@ -200,7 +200,7 @@
   // ---------- input
   function tapJump() { if (state === 'play') pl.buffer = 0.12; }
   LB.onKey = code => {
-    if (state === 'complete' && entry) { if (overlayT > 0.8) { entry.key(code); if (entry.done) { hi = board.add(entry.name, finishTime); entry = null; } } return; }
+    if (state === 'complete' && entry) { if (overlayT > 0.8) { entry.key(code); if (entry.done) { board.onHi = i => { hi = i; }; hi = board.add(entry.name, finishTime); entry = null; } } return; }
     if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
       if (state === 'title') { state = 'levels'; return; }
       if (state === 'complete' && overlayT > 0.8) { nextLevel(); return; }
@@ -231,7 +231,7 @@
       return;
     }
     if (state === 'complete' && overlayT > 0.8) {
-      if (entry) { entry.tap(x, y); if (entry.done) { hi = board.add(entry.name, finishTime); entry = null; } return; }
+      if (entry) { entry.tap(x, y); if (entry.done) { board.onHi = i => { hi = i; }; hi = board.add(entry.name, finishTime); entry = null; } return; }
       if (LB.hit(compBtns.retry, x, y)) loadLevel(lvlIdx);
       else if (LB.hit(compBtns.levels, x, y)) { state = 'levels'; selWorld = Math.floor(lvlIdx / 3); }
       else if (LB.hit(compBtns.next, x, y)) nextLevel();

@@ -17,10 +17,10 @@
   const btnExit = { x: 24, y: 20, w: 64, h: 80 };
   const btnRetry = { x: 360 - 106, y: 570, w: 92, h: 92 };
   const btnHome = { x: 360 + 30, y: 578, w: 76, h: 76 };
-  const board = new LB.Board('scp', { seed: [['BOX', 400], ['FOX', 320], ['ROC', 250], ['SHK', 190], ['MLK', 140], ['GHO', 100], ['BOT', 70], ['STK', 40]] });
+  const board = new LB.Board('scp', { remote: 'snow', seed: [['BOX', 400], ['FOX', 320], ['ROC', 250], ['SHK', 190], ['MLK', 140], ['GHO', 100], ['BOT', 70], ['STK', 40]] });
   let entry = null, hi = -1;
   function startEnd() { hi = -1; entry = board.qualifies(score) ? new LB.Initials() : null; if (entry) entry.layout(700, 190, 480); }
-  function saveEntry() { hi = board.add(entry.name, score); entry = null; }
+  function saveEntry() { board.onHi = i => { hi = i; }; hi = board.add(entry.name, score); entry = null; }
   for (let i = 0; i < 100; i++) snow.push({ x: Math.random() * W, y: Math.random() * H, r: LB.rand(1.5, 4), s: LB.rand(30, 80), w: LB.rand(0, 6) });
   const PC = [['#ef4444', '#fde047'], ['#22c55e', '#fef3c7'], ['#3b82f6', '#fbcfe8'], ['#a855f7', '#bbf7d0']];
   const boxW = () => bigT > 0 ? 360 : 230;

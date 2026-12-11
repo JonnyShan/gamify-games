@@ -22,10 +22,10 @@
   const btnRetry = { x: 360 - 106, y: 570, w: 92, h: 92 };
   const btnHome = { x: 360 + 30, y: 578, w: 76, h: 76 };
   const charBtns = CHARS.map((c, i) => ({ x: W / 2 - 4 * 132 + (i % 8) * 132 + 4, y: 395, w: 120, h: 130 }));
-  const board = new LB.Board('ccfp', { seed: [['BOX', 40], ['FOX', 32], ['ROC', 25], ['SHK', 20], ['MLK', 15], ['GHO', 11], ['BOT', 8], ['STK', 5]] });
+  const board = new LB.Board('ccfp', { remote: 'flyer', seed: [['BOX', 40], ['FOX', 32], ['ROC', 25], ['SHK', 20], ['MLK', 15], ['GHO', 11], ['BOT', 8], ['STK', 5]] });
   let entry = null, hi = -1;
   function startEnd() { hi = -1; entry = board.qualifies(score) ? new LB.Initials() : null; if (entry) entry.layout(700, 190, 480); }
-  function saveEntry() { hi = board.add(entry.name, score); entry = null; }
+  function saveEntry() { board.onHi = i => { hi = i; }; hi = board.add(entry.name, score); entry = null; }
 
   for (let i = 0; i < 110; i++) snow.push({ x: Math.random() * W, y: Math.random() * H, r: LB.rand(1.5, 4.5), s: LB.rand(30, 90), w: LB.rand(0, 6), z: Math.random() });
 
@@ -157,15 +157,10 @@
 
   function drawLoop(im, alpha) {
     if (!im || alpha <= 0) return;
-    const h = H, w = im.width * h / im.height;
+    const h = H, w = Math.round(im.width * h / im.height);
     ctx.globalAlpha = alpha;
-    const x = -(bgX % (w * 2));
-    for (let i = 0; i < 4; i++) {
-      const xx = x + i * w;
-      if (xx > W || xx + w < 0) continue;
-      if (i % 2 === 0) ctx.drawImage(im, 2, 0, im.width - 4, im.height, xx - 1, 0, w + 2, h);
-      else { ctx.save(); ctx.translate(xx + w, 0); ctx.scale(-1, 1); ctx.drawImage(im, 2, 0, im.width - 4, im.height, -1, 0, w + 2, h); ctx.restore(); }
-    }
+    const x = -Math.round(bgX % w);
+    for (let xx = x; xx < W; xx += w) ctx.drawImage(im, xx, 0, w + 1, h);
     ctx.globalAlpha = 1;
   }
   function drawSnow(front) {
@@ -215,7 +210,7 @@
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    drawLoop(LB.img('bg_day'), 1);
+    drawLoop(LB.img('bg_day_t'), 1);
     drawLoop(LB.img('bg_night'), nightMix);
     if (state === 'loading') { LB.text(ctx, 'Loading...', W / 2, H / 2, 48, '#fff', 'center', '#7b4a9e'); return; }
     drawSnow(false);
@@ -285,9 +280,9 @@
     ctx.globalAlpha = 1;
   }
 
-  LB.loadImages('assets/', ['bg_day', 'cane_top', 'cane_bottom', 'end_top', 'end_bottom', 'logo', 'score_digits', 'record_digits', 'record_text', 'volume', 'exit',
+  LB.loadImages('assets/', ['bg_day_t.jpg', 'cane_top', 'cane_bottom', 'end_top', 'end_bottom', 'logo', 'score_digits', 'record_digits', 'record_text', 'volume', 'exit',
     'gold', 'pu_shield', 'pu_magnet', 'pu_slow', 'present0', 'present1', 'present2', 'present3', ...CHARS.map(c => 'c_' + c)]).then(() => {
-    const n = new Image(); n.onload = () => { LB.images.bg_night = n; }; n.src = 'assets/bg_night.jpg';
+    const n = new Image(); n.onload = () => { LB.images.bg_night = n; }; n.src = 'assets/bg_night_t.jpg';
     state = 'title'; reset();
   });
   window.__game = () => ({ state, score, best, entry: !!entry, shield, magnetT, slowT, y: p.y, next: canes.find(c => c.x + CANE_W > p.x - 34) });
