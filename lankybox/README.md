@@ -12,3 +12,7 @@ All pages are `noindex` and unlisted. Rebuilt from the original artwork only (th
 Embed any game with:
 
     <iframe src="https://demos.gamify.com/lankybox/candy-cane-flyer/" style="width:100%;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen"></iframe>
+
+## Upgraded versions (`plus/`)
+
+Same engine, extra features: full 8-character cast (from the client's own Photoshop files), presents and power-ups, day to night, combos, a crew member to rescue in each Donut Quest level, new world backdrops, platform art, door, power-up icons and music (original assets generated in Higgsfield; no AI-generated characters). Hub page: `plus/index.html`. Leaderboards and progress are stored separately from the restored versions.

@@ -11,9 +11,10 @@
   LB.images = {};
   LB.loadImages = (base, names) => Promise.all(names.map(n => new Promise(res => {
     const im = new Image();
-    im.onload = () => { LB.images[n] = im; res(); };
+    const key = n.replace(/\.(png|jpg|jpeg|webp)$/, '');
+    im.onload = () => { LB.images[key] = im; res(); };
     im.onerror = () => { console.warn('missing', n); res(); };
-    im.src = base + n + '.png';
+    im.src = base + (key === n ? n + '.png' : n);
   })));
   LB.img = n => LB.images[n];
 
@@ -68,10 +69,19 @@
   let actx = null;
   LB.muted = LB.load('muted', false);
   LB.unlockAudio = () => {
+    if (!bgmWanted) { bgmWanted = true; LB.syncMusic(); }
     if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
     try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
   };
-  LB.toggleMute = () => { LB.muted = !LB.muted; LB.save('muted', LB.muted); };
+  LB.toggleMute = () => { LB.muted = !LB.muted; LB.save('muted', LB.muted); LB.syncMusic(); };
+  // background music: one looping track, starts after the first tap/key (browser autoplay rules)
+  let bgm = null, bgmWanted = false;
+  LB.music = (src, vol) => { try { bgm = new Audio(src); bgm.loop = true; bgm.volume = vol == null ? 0.45 : vol; bgm.preload = 'auto'; } catch (e) {} };
+  LB.syncMusic = () => {
+    if (!bgm) return;
+    try { if (bgmWanted && !LB.muted && !document.hidden) { const p = bgm.play(); if (p && p.catch) p.catch(() => {}); } else bgm.pause(); } catch (e) {}
+  };
+  document.addEventListener('visibilitychange', () => LB.syncMusic());
   LB.tone = (f1, f2, dur, type, vol) => {
     if (LB.muted || !actx) return;
     const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
