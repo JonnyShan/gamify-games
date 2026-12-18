@@ -7,84 +7,91 @@
 <title>The Theme Park Arcade</title>
 <style>
 @font-face{font-family:Anton;src:url(https://cdn.jsdelivr.net/npm/@fontsource/anton@5/files/anton-latin-400-normal.woff2) format('woff2');font-display:swap}
-  :root{--ink:#1A1A1A;--lime:#CBFE00;--pink:#FF4D8D;--sky:#3FA9FF;--sun:#FFC93C;--card:#242424}
+  :root{--ink:#1A1A1A;--lime:#CBFE00;--card:#242424}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;background:#0d0d0d;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
   .imp{font-family:Anton,Impact,'Arial Narrow Bold',Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
   #app{position:fixed;inset:0;max-width:480px;margin:0 auto;background:var(--ink);overflow:hidden}
   .view{position:absolute;inset:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:none}
   .view.on{display:block}
   header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-  .brand{font-size:13px;letter-spacing:3px;opacity:.7}
-  .tix{background:var(--lime);color:#111;border-radius:999px;padding:6px 12px;font-size:16px}
-  h1{font-size:46px;line-height:.92;margin:6px 0 4px}
+  .logoslot{border:1.5px dashed var(--lime);color:var(--lime);border-radius:10px;padding:6px 10px;font-size:10px;letter-spacing:1.5px;font-weight:700}
+  .tix{display:flex;align-items:center;gap:6px;background:#2a2a2a;border:1.5px solid var(--lime);border-radius:999px;padding:4px 12px 4px 6px;font-size:18px}
+  .tix img{width:26px;height:26px;object-fit:contain}
+  h1{font-size:44px;line-height:.92;margin:6px 0 6px}
   h1 span{color:var(--lime)}
-  .sub{opacity:.75;font-size:14px;margin:0 0 16px}
-  .banner{background:linear-gradient(120deg,#2b2b2b,#1f1f1f);border:1.5px solid var(--lime);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:16px}
-  .banner .ic{font-size:30px}
+  .sub{opacity:.75;font-size:14px;margin:0 0 16px;line-height:1.4}
+  .banner{background:linear-gradient(120deg,#2b2b2b,#1f1f1f);border:1.5px solid var(--lime);border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;margin-bottom:16px}
+  .banner img{width:54px}
   .banner b{display:block;font-family:Anton,Impact,Arial;font-weight:normal;font-size:19px;letter-spacing:.5px}
-  .banner small{opacity:.75}
+  .banner small{opacity:.75;line-height:1.35;display:block}
   .games{display:grid;gap:12px}
-  .g{border-radius:20px;padding:16px;min-height:120px;position:relative;overflow:hidden;cursor:pointer;color:#111}
-  .g h3{margin:0;font-size:30px;line-height:.95}
-  .g p{margin:6px 0 0;font-size:13px;max-width:62%;font-weight:600}
-  .g .best{position:absolute;right:14px;bottom:12px;background:rgba(0,0,0,.8);color:#fff;border-radius:999px;padding:5px 10px;font-size:12px}
-  .g .art{position:absolute;right:10px;top:8px;font-size:58px}
-  .g1{background:var(--sky)}.g2{background:var(--sun)}.g3{background:var(--pink)}
+  .g{border-radius:22px;padding:16px;min-height:150px;position:relative;overflow:hidden;cursor:pointer;background-size:cover;background-position:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .g:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,10,.85) 0%,rgba(10,10,10,.45) 55%,rgba(10,10,10,0) 100%)}
+  .g>*{position:relative}
+  .g .park{display:inline-block;background:var(--lime);color:#111;font-size:10px;font-weight:700;letter-spacing:1.5px;border-radius:999px;padding:4px 9px}
+  .g h3{margin:8px 0 0;font-size:34px;line-height:.92}
+  .g p{margin:6px 0 26px;font-size:12px;max-width:58%;opacity:.9}
+  .g .best{position:absolute;left:16px;bottom:12px;background:rgba(0,0,0,.7);border-radius:999px;padding:5px 10px;font-size:12px}
+  .g .spr{position:absolute;right:8px;bottom:8px;height:112px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
   .sec{margin:22px 0 10px;font-size:12px;letter-spacing:3px;opacity:.6}
   .prizes{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
   .pz{flex:0 0 140px;background:var(--card);border-radius:16px;padding:12px;font-size:12px}
-  .pz .e{font-size:30px}
+  .pz img{height:44px}
   .pz b{display:block;font-family:Anton,Impact,Arial;font-weight:normal;font-size:17px;margin:4px 0 2px}
-  .pz .need{color:var(--lime);font-weight:700}
+  .pz .need{color:var(--lime);font-weight:700;margin-top:4px}
   .board{background:var(--card);border-radius:16px;padding:6px 12px}
   .row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #333;font-size:14px}
   .row:last-child{border:0}
   .row.me{color:var(--lime);font-weight:700}
   .fine{font-size:10px;opacity:.45;margin-top:18px;line-height:1.4}
-  /* game view */
   #gv{padding:0}
   #gc{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .ghud{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
-  .ghud div{background:rgba(0,0,0,.6);border-radius:999px;padding:6px 14px;font-size:20px}
-  .back{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:12px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:13px}
-  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(17,17,17,.88);padding:24px}
-  .overlay h2{font-size:50px;margin:0;line-height:.95}
-  .overlay p{max-width:300px;opacity:.85}
-  .btn{background:var(--lime);color:#111;border:0;border-radius:999px;padding:14px 36px;font-family:Anton,Impact,Arial;font-size:22px;letter-spacing:1px;margin-top:14px;cursor:pointer}
-  .ghost{background:transparent;color:#fff;border:1.5px solid #555;font-size:16px;padding:10px 24px}
-  .earn{font-size:64px;color:var(--lime);line-height:1}
+  .ghud{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+  .hp{display:flex;align-items:center;gap:6px;background:rgba(15,15,15,.78);border:2px solid var(--lime);border-radius:999px;padding:4px 14px 4px 6px;font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  .hp img{width:28px;height:28px}
+  .hp.t{padding:4px 14px}
+  .back{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));left:12px;background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:13px}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(12,12,12,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:24px}
+  .overlay .park{background:var(--lime);color:#111;font-size:11px;font-weight:700;letter-spacing:2px;border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  .overlay h2{font-size:56px;margin:0;line-height:.92}
+  .overlay p{max-width:300px;opacity:.9;line-height:1.45}
+  .overlay .hero{height:150px;margin:6px 0 4px;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5));animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-8px) rotate(-3deg)}}
+  .btn{background:var(--lime);color:#111;border:0;border-radius:999px;padding:14px 40px;font-family:Anton,Impact,Arial;font-size:24px;letter-spacing:1px;margin-top:14px;cursor:pointer;box-shadow:0 6px 0 #7f9f00}
+  .ghost{background:transparent;color:#fff;border:1.5px solid #777;font-size:16px;padding:10px 24px;box-shadow:none}
+  .earn{font-size:76px;color:var(--lime);line-height:1}
+  .tickrow{display:flex;align-items:center;gap:8px;justify-content:center;font-size:17px}
+  .tickrow img{width:40px}
 </style>
 </head>
 <body>
 <div id="app">
-  <!-- HUB -->
   <div class="view on" id="hub">
-    <header><div style="border:1.5px dashed #CBFE00;color:#CBFE00;border-radius:10px;padding:6px 10px;font-size:10px;letter-spacing:1.5px;font-weight:700">PARK LOGO HERE</div><div class="tix imp" id="tixTop">🎟 0</div></header>
+    <header><div class="logoslot">PARK LOGO HERE</div><div class="tix imp"><img src="assets/ticket.png" alt=""><span id="tixTop">0</span></div></header>
     <h1 class="imp">The Theme Park<br><span>Arcade</span></h1>
-    <p class="sub">Quick games inspired by Movie World, Sea World and Wet'n'Wild. Play, earn tickets, top the weekly board.</p>
-    <div class="banner"><div class="ic">🎫</div><div><b>GOT A TICKET ALREADY?</b><small>Scan your pass to play for front-row rides and fast-track upgrades on your visit day.</small></div></div>
+    <p class="sub">One quick game for every park. Play, earn tickets and top the weekly board for real park rewards.</p>
+    <div class="banner"><img src="assets/ticket.png" alt=""><div><b>GOT A TICKET ALREADY?</b><small>Scan your pass to play for front-row rides and Fast Track upgrades on your visit day.</small></div></div>
     <div class="games">
-      <div class="g g1" data-game="splash"><div class="art">💦</div><h3 class="imp">Splash<br>Shot</h3><p>A Wet'n'Wild soak-off. 30 seconds.</p><div class="best" id="b-splash">Best 0</div></div>
-      <div class="g g2" data-game="drop"><div class="art">🎢</div><h3 class="imp">Drop<br>Tower</h3><p>Inspired by Batwing Spaceshot. Stop it at the top.</p><div class="best" id="b-drop">Best 0</div></div>
-      <div class="g g3" data-game="catch"><div class="art">🍦</div><h3 class="imp">Snack<br>Dash</h3><p>Catch the park treats, dodge the storm clouds.</p><div class="best" id="b-catch">Best 0</div></div>
+      <div class="g" data-game="splash" style="background-image:url(assets/bg_splash.jpg);background-position:center 30%"><span class="park">WET'N'WILD</span><h3 class="imp">Splash<br>Shot</h3><p>Soak every target in 30 seconds.</p><div class="best" id="b-splash">Best 0</div><img class="spr" src="assets/duck.png" alt=""></div>
+      <div class="g" data-game="drop" style="background-image:url(assets/bg_drop.jpg);background-position:center 70%"><span class="park">MOVIE WORLD</span><h3 class="imp">Drop<br>Tower</h3><p>Inspired by Batwing Spaceshot. Stop it at the top.</p><div class="best" id="b-drop">Best 0</div><img class="spr" src="assets/gondola.png" alt=""></div>
+      <div class="g" data-game="catch" style="background-image:url(assets/bg_sea.jpg);background-position:center 80%"><span class="park">SEA WORLD</span><h3 class="imp">Snack<br>Dash</h3><p>Catch the seaside treats, dodge the storm.</p><div class="best" id="b-catch">Best 0</div><img class="spr" src="assets/icecream.png" alt=""></div>
     </div>
     <div class="sec">PRIZE SHELF</div>
     <div class="prizes">
-      <div class="pz"><div class="e">⚡</div><b>Fast Track day</b>Skip the queue on selected rides<div class="need">Weekly top 10</div></div>
-      <div class="pz"><div class="e">👨‍👩‍👧</div><b>Annual Pass</b>All four parks, all year<div class="need">Monthly #1</div></div>
-      <div class="pz"><div class="e">🎢</div><b>Front-row ride</b>First car on DC Rivals HyperCoaster<div class="need">500 tickets</div></div>
-      <div class="pz"><div class="e">🍟</div><b>Snack voucher</b>Treat yourself in park<div class="need">200 tickets</div></div>
+      <div class="pz"><img src="assets/ticket.png" alt=""><b>Fast Track day</b>Skip the queue on selected rides<div class="need">Weekly top 10</div></div>
+      <div class="pz"><img src="assets/star.png" alt=""><b>Annual Pass</b>All four parks, all year<div class="need">Monthly #1</div></div>
+      <div class="pz"><img src="assets/gondola.png" alt=""><b>Front-row ride</b>First car on DC Rivals HyperCoaster<div class="need">500 tickets</div></div>
+      <div class="pz"><img src="assets/popcorn.png" alt=""><b>Snack voucher</b>Treat yourself in park<div class="need">200 tickets</div></div>
     </div>
     <div class="sec">THIS WEEK'S LEADERBOARD</div>
     <div class="board" id="board"></div>
     <div class="fine">Concept demo prepared for discussion. Prizes, thresholds and leaderboard names are illustrative. Prizes would be awarded on skill (score) under full terms and conditions.</div>
   </div>
 
-  <!-- GAME -->
   <div class="view" id="gv">
     <canvas id="gc"></canvas>
-    <div class="ghud imp"><div id="hScore">0</div><div id="hTime">30</div></div>
+    <div class="ghud imp"><div class="hp"><img src="assets/coin.png" alt=""><span id="hScore">0</span></div><div class="hp t" id="hTime">0:30</div></div>
     <button class="back" id="quit">‹ Arcade</button>
     <div class="overlay" id="ov"></div>
   </div>
@@ -92,116 +99,140 @@
 
 <script>
 const $=id=>document.getElementById(id);
+const IMG={};
+['bg_splash.jpg','bg_drop.jpg','bg_sea.jpg','duck.png','bullseye.png','star.png','balloon.png','fish.png','coconut.png','gondola.png','cart.png','splash.png','icecream.png','popcorn.png','donut.png','hotdog.png','soda.png','pretzel.png','storm.png','ticket.png','coin.png'].forEach(f=>{const i=new Image();i.src='assets/'+f;IMG[f.split('.')[0]]=i;});
 const store={tix:0,best:{splash:0,drop:0,catch:0}};
-try{const s=JSON.parse(localStorage.getItem('tpa'));if(s)Object.assign(store,s);}catch(e){}
-function save(){try{localStorage.setItem('tpa',JSON.stringify(store));}catch(e){}}
-const NAMES=['Mia R.','Jaxon T.','Ruby K.','Leo M.','Isla P.','Noah W.','Zara L.','Kai B.'];
+try{const s=JSON.parse(localStorage.getItem('tpa2'));if(s)Object.assign(store,s);}catch(e){}
+function save(){try{localStorage.setItem('tpa2',JSON.stringify(store));}catch(e){}}
+const NAMES=['Mia R.','Jaxon T.','Ruby K.','Leo M.','Isla P.','Noah W.'];
 function renderHub(){
-  $('tixTop').textContent='🎟 '+store.tix;
+  $('tixTop').textContent=store.tix;
   for(const k in store.best) $('b-'+k).textContent='Best '+store.best[k];
   const total=store.best.splash+store.best.drop+store.best.catch;
-  const rows=[[NAMES[0],2840],[NAMES[1],2610],[NAMES[2],2390],[NAMES[3],2105],[NAMES[4],1880],[NAMES[5],1620]];
-  rows.push(['You',total]); rows.sort((a,b)=>b[1]-a[1]);
-  $('board').innerHTML=rows.slice(0,7).map((r,i)=>`<div class="row ${r[0]==='You'?'me':''}"><span>${i+1}. ${r[0]}</span><span>${r[1].toLocaleString()}</span></div>`).join('');
+  const rows=[[NAMES[0],2840],[NAMES[1],2610],[NAMES[2],2390],[NAMES[3],2105],[NAMES[4],1880],[NAMES[5],1620],['You',total]].sort((a,b)=>b[1]-a[1]);
+  $('board').innerHTML=rows.map((r,i)=>`<div class="row ${r[0]==='You'?'me':''}"><span>${i+1}. ${r[0]}</span><span>${r[1].toLocaleString()}</span></div>`).join('');
 }
 renderHub();
 
-// ----- game engine -----
 const cv=$('gc'), cx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
 function fit(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);}
 addEventListener('resize',fit);
-let cur=null, running=false, score=0, time=0, raf=0, last=0, objs=[], parts=[];
+let cur=null,running=false,playing=false,score=0,time=0,raf=0,last=0,objs=[],parts=[],pops=[],shake=0;
 const games={};
-
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));}
 function overlay(html){const o=$('ov');o.innerHTML=html;o.style.display=html?'flex':'none';}
-function burst(x,y,col,n=12){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=60+Math.random()*180;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6,col});}}
-function drawParts(dt){parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;cx.globalAlpha=Math.max(0,p.l/.6);cx.fillStyle=p.col;cx.beginPath();cx.arc(p.x,p.y,4,0,7);cx.fill();}cx.globalAlpha=1;}
-function emoji(e,x,y,s){cx.fillStyle='#000';cx.font=s+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(e,x,y);}
-function txt(t,x,y,s,c='#fff'){cx.font=s+'px Anton,Impact,Arial';cx.fillStyle=c;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,y);}
+function cover(img,fy){if(!img.complete||!img.naturalWidth){cx.fillStyle='#333';cx.fillRect(0,0,W,H);return;}
+  const s=Math.max(W/img.naturalWidth,H/img.naturalHeight),w=img.naturalWidth*s,h=img.naturalHeight*s;cx.drawImage(img,(W-w)/2,(H-h)*fy,w,h);}
+function spr(name,x,y,h,rot=0,alpha=1,sx=1){const i=IMG[name];if(!i||!i.complete||!i.naturalWidth)return;const w=h*i.naturalWidth/i.naturalHeight;cx.save();cx.globalAlpha=alpha;cx.translate(x,y);cx.rotate(rot);cx.scale(sx,1);cx.drawImage(i,-w/2,-h/2,w,h);cx.restore();}
+function burst(x,y,cols,n=14,sp=220){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=sp*(.4+Math.random());parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,l:.7,ml:.7,r:3+Math.random()*4,col:cols[i%cols.length]});}}
+function pop(t,x,y,col='#CBFE00',size=30){pops.push({t,x,y,col,size,l:.9});}
+function txt(t,x,y,s,c='#fff',stroke=false){cx.font=s+'px Anton,Impact,Arial';cx.textAlign='center';cx.textBaseline='middle';if(stroke){cx.lineWidth=Math.max(4,s/6);cx.strokeStyle='rgba(0,0,0,.75)';cx.lineJoin='round';cx.strokeText(t,x,y);}cx.fillStyle=c;cx.fillText(t,x,y);}
+function drawFX(dt){
+  parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;cx.globalAlpha=Math.max(0,p.l/p.ml);cx.fillStyle=p.col;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();}cx.globalAlpha=1;
+  pops=pops.filter(p=>(p.l-=dt)>0);for(const p of pops){p.y-=60*dt;cx.globalAlpha=Math.min(1,p.l/.4);txt(p.t,p.x,p.y,p.size*(1+(.9-p.l)*.2),p.col,true);}cx.globalAlpha=1;
+}
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r);}
 
 document.querySelectorAll('.g').forEach(el=>el.onclick=()=>open(el.dataset.game));
 $('quit').onclick=()=>{stop();show('hub');renderHub();};
-function open(k){cur=games[k];show('gv');fit();score=0;objs=[];parts=[];$('hScore').textContent=0;$('hTime').textContent=cur.timeLabel?cur.timeLabel():Math.ceil(cur.dur);
-  overlay(`<div class="imp" style="font-size:13px;letter-spacing:3px;opacity:.6">VILLAGE ROADSHOW THEME PARKS</div><h2 class="imp">${cur.title}</h2><p>${cur.how}</p><button class="btn" id="play">PLAY</button>`);
+function open(k){cur=games[k];show('gv');fit();score=0;objs=[];parts=[];pops=[];cur.reset();
+  overlay(`<div class="park">${cur.park}</div><img class="hero" src="assets/${cur.hero}.png" alt=""><h2 class="imp">${cur.title}</h2><p>${cur.how}</p><button class="btn" id="play">PLAY</button>`);
   $('play').onclick=e=>{e.stopPropagation();begin();};
-  cur.reset(); drawFrame(0);
-  if(!running){last=performance.now();raf=requestAnimationFrame(loop);}
-  running=true;
+  if(!running){running=true;last=performance.now();raf=requestAnimationFrame(loop);}
 }
-let playing=false;
-function begin(){overlay('');time=cur.dur;playing=true;cur.reset();}
+function begin(){overlay('');time=cur.dur;score=0;objs=[];parts=[];pops=[];playing=true;cur.reset();}
 function stop(){running=false;playing=false;cancelAnimationFrame(raf);}
 function finish(){
   playing=false;
   const earned=Math.max(5,Math.round(score/20));
-  store.tix+=earned; const k=Object.keys(games).find(k=>games[k]===cur);
-  const nb=score>store.best[k]; if(nb)store.best[k]=score; save();
-  overlay(`<div class="imp" style="font-size:13px;letter-spacing:3px;opacity:.6">${nb?'NEW BEST':'NICE RUN'}</div><div class="earn imp">${score}</div><p>You earned <b style="color:var(--lime)">🎟 ${earned} tickets</b>. Total ${store.tix}.</p><button class="btn" id="again">PLAY AGAIN</button><button class="btn ghost" id="hubb">BACK TO ARCADE</button>`);
+  store.tix+=earned;const k=Object.keys(games).find(k=>games[k]===cur);
+  const nb=score>store.best[k];if(nb)store.best[k]=score;save();
+  overlay(`<div class="park">${nb?'NEW BEST':'NICE RUN'}</div><div class="earn imp">${score}</div><div class="tickrow"><img src="assets/ticket.png" alt=""> <span>+${earned} tickets · total ${store.tix}</span></div><button class="btn" id="again">PLAY AGAIN</button><button class="btn ghost" id="hubb">BACK TO ARCADE</button>`);
   $('again').onclick=e=>{e.stopPropagation();begin();};
   $('hubb').onclick=e=>{e.stopPropagation();stop();show('hub');renderHub();};
 }
 function loop(now){
-  const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now;
-  if(playing){ cur.update(dt); if(cur.dur<900){time-=dt; if(time<=0){time=0;finish();}} }
-  drawFrame(dt);
-  $('hScore').textContent=score; $('hTime').textContent=cur.timeLabel?cur.timeLabel():Math.ceil(time);
-  if(running) raf=requestAnimationFrame(loop);
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+  if(playing){cur.update(dt);if(cur.dur<900){time-=dt;if(time<=0){time=0;finish();}}}
+  cx.save();if(shake>0){shake=Math.max(0,shake-dt*30);cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);}
+  cur.draw(dt);drawFX(dt);cx.restore();
+  if(playing&&cur.dur<900){const f=Math.max(0,time/cur.dur);rr(12,H-18,W-24,8,4);cx.fillStyle='rgba(0,0,0,.45)';cx.fill();rr(12,H-18,(W-24)*f,8,4);cx.fillStyle=f<.2?'#ff4d6d':'#CBFE00';cx.fill();}
+  $('hScore').textContent=score;$('hTime').textContent=cur.timeLabel?cur.timeLabel():'0:'+String(Math.ceil(time)).padStart(2,'0');
+  if(running)raf=requestAnimationFrame(loop);
 }
-function drawFrame(dt){cur.draw(dt);drawParts(dt);}
 function pt(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
 cv.addEventListener('pointerdown',e=>{if(playing&&cur.down)cur.down(pt(e));});
 cv.addEventListener('pointermove',e=>{if(playing&&cur.move)cur.move(pt(e));});
-cv.addEventListener('pointerup',e=>{if(playing&&cur.up)cur.up(pt(e));});
 
-// ----- SPLASH SHOT -----
-games.splash={title:'Splash Shot',how:'Tap the targets as they pop up. Golden ones are worth triple. Miss and you lose a little splash.',dur:30,
-  reset(){objs=[];this.t=0;this.combo=0;},
-  update(dt){this.t+=dt;const rate=Math.max(.35,.9-this.t*.018);
-    if(Math.random()<dt/rate){const lane=Math.floor(Math.random()*3);const gold=Math.random()<.12;
-      objs.push({x:40+Math.random()*(W-80),y:H*(.36+lane*.18),lane,life:1.4-Math.min(.6,this.t*.02),age:0,gold,e:gold?'⭐':['🦆','🎈','🐟','🥥'][Math.floor(Math.random()*4)]});}
-    objs.forEach(o=>o.age+=dt); objs=objs.filter(o=>o.age<o.life);},
-  down(p){let hit=false;for(const o of objs){if(Math.hypot(o.x-p.x,o.y-p.y)<40){hit=true;this.combo++;const pts=(o.gold?30:10)+Math.min(this.combo,10)*2;score+=pts;burst(o.x,o.y,'#7fd4ff',16);o.age=99;break;}}
-    if(!hit){this.combo=0;score=Math.max(0,score-3);burst(p.x,p.y,'#ffffff',5);}},
-  draw(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3FA9FF');g.addColorStop(1,'#0b4f8a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
-    for(let l=0;l<3;l++){const y=H*(.36+l*.18)+26;cx.fillStyle=l%2?'#FF4D8D':'#FFC93C';cx.fillRect(0,y,W,14);
-      cx.fillStyle='rgba(255,255,255,.25)';for(let x=(performance.now()/20+l*40)%40-40;x<W;x+=40){cx.beginPath();cx.arc(x,y+22,12,Math.PI,0);cx.fill();}}
-    for(const o of objs){const s=Math.sin(Math.min(1,o.age/.15)*Math.PI/2)*(o.age>o.life-.15?(o.life-o.age)/.15:1);emoji(o.e,o.x,o.y,52*Math.max(.1,s));}
-    if(this.combo>2)txt('COMBO x'+this.combo,W/2,H*.2,28,'#CBFE00');
-    txt('SPLASH SHOT',W/2,H-60,22,'rgba(255,255,255,.35)');}
+// ===== SPLASH SHOT (Wet'n'Wild) =====
+let SHELF=[.262,.517,.773];
+games.splash={title:'Splash Shot',park:"WET'N'WILD",hero:'duck',how:'Targets pop up on the shelves. Tap to soak them before they duck down. Gold stars score triple, so keep the combo going.',dur:30,
+  reset(){objs=[];this.t=0;this.combo=0;this.aim=null;},
+  h(){return 84;},
+  update(dt){this.t+=dt;const rate=Math.max(.32,.85-this.t*.017);
+    if(Math.random()<dt/rate&&objs.length<7){const lane=Math.floor(Math.random()*3);const gold=Math.random()<.12;const kinds=['duck','bullseye','fish','balloon','coconut'];
+      const x=60+Math.random()*(W-120);if(!objs.some(o=>o.lane===lane&&Math.abs(o.x-x)<80))
+      objs.push({x,lane,life:1.5-Math.min(.6,this.t*.02),age:0,gold,k:gold?'star':kinds[Math.floor(Math.random()*kinds.length)],hit:0});}
+    objs.forEach(o=>{o.age+=dt;if(o.hit)o.hit+=dt;});objs=objs.filter(o=>o.age<o.life+.25&&o.hit<.35);},
+  down(p){this.aim={x:p.x,y:p.y,l:.25};let best=null,bd=1e9;
+    for(const o of objs){if(o.hit)continue;const oy=H*SHELF[o.lane]-this.h()*.5;const d=Math.hypot(o.x-p.x,oy-p.y);if(d<60&&d<bd){bd=d;best=o;}}
+    if(best){best.hit=.001;this.combo++;const pts=(best.gold?30:10)+Math.min(this.combo,10)*2;score+=pts;const oy=H*SHELF[best.lane]-this.h()*.5;
+      burst(best.x,oy,['#7fd4ff','#ffffff','#3FA9FF'],22,260);pop('+'+pts,best.x,oy-50,best.gold?'#FFD54A':'#CBFE00',best.gold?38:30);if(best.gold)shake=8;if(navigator.vibrate)navigator.vibrate(25);}
+    else{this.combo=0;burst(p.x,p.y,['#bfe9ff','#ffffff'],8,140);}},
+  draw(dt){cover(IMG.bg_splash,.5);
+    for(const o of objs){const sy=H*SHELF[o.lane];const h=this.h();let rise=Math.min(1,o.age/.18);if(o.age>o.life)rise=Math.max(0,1-(o.age-o.life)/.2);
+      const ease=1-Math.pow(1-rise,3);cx.save();cx.beginPath();cx.rect(0,0,W,sy+2);cx.clip();
+      const y=sy-h/2+(1-ease)*h;const wob=Math.sin(o.age*9)*.05;
+      if(o.hit){spr('splash',o.x,sy-h*.45,h*1.25,0,Math.max(0,1-o.hit/.35));spr(o.k,o.x,y+o.hit*200,h,o.hit*6,Math.max(0,1-o.hit/.35));}
+      else{if(o.gold){cx.fillStyle='rgba(255,215,74,.35)';cx.beginPath();cx.arc(o.x,y,h*.62+Math.sin(o.age*10)*4,0,7);cx.fill();}spr(o.k,o.x,y,h,wob);}
+      cx.restore();}
+    if(this.aim){this.aim.l-=dt;const a=this.aim;if(a.l<=0)this.aim=null;else{cx.strokeStyle='rgba(255,255,255,'+(a.l*4)+')';cx.lineWidth=3;cx.beginPath();cx.arc(a.x,a.y,22+(.25-a.l)*60,0,7);cx.stroke();}}
+    if(this.combo>2)txt('COMBO x'+this.combo,W/2,H*.135,34,'#CBFE00',true);}
 };
 
-// ----- DROP TOWER -----
-games.drop={title:'Drop Tower',how:'The car races up and down the tower. Tap to lock it as close to the gold line as you can. Five drops, perfect = 300.',dur:999,
+// ===== DROP TOWER (Movie World) =====
+games.drop={title:'Drop Tower',park:'MOVIE WORLD',hero:'gondola',how:'The ride rockets up and down the tower. Tap to lock it on the gold line. Five launches, each one faster. Perfect = 300.',dur:999,
   timeLabel(){return (this.round||1)+'/5';},
-  reset(){this.round=1;this.y=0;this.dir=1;this.speed=1.1;this.lock=0;this.msg='';},
-  update(dt){if(this.lock>0){this.lock-=dt;if(this.lock<=0){this.round++;if(this.round>5){this.round=5;finish();return;}this.y=0;this.dir=1;this.speed+=.28;this.msg='';}return;}
-    this.y+=this.dir*this.speed*dt;if(this.y>=1){this.y=1;this.dir=-1;}if(this.y<=0){this.y=0;this.dir=1;}},
-  down(){if(this.lock>0)return;const target=.86;const d=Math.abs(this.y-target);const pts=Math.max(0,Math.round(300-d*1400));score+=pts;
-    this.msg=pts>=270?'PERFECT!':pts>=180?'GREAT':pts>0?'OK':'MISSED';this.lock=1.1;burst(W/2,this.cy,'#CBFE00',pts>=270?30:12);},
-  draw(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffb347');g.addColorStop(1,'#ff5e62');cx.fillStyle=g;cx.fillRect(0,0,W,H);
-    const top=H*.14,bot=H*.84,tw=46;cx.fillStyle='#1A1A1A';cx.fillRect(W/2-tw/2,top-20,tw,bot-top+40);
-    cx.fillStyle='#333';for(let y=top;y<bot;y+=24)cx.fillRect(W/2-tw/2,y,tw,3);
-    const ty=bot-(bot-top)*.86;cx.fillStyle='#FFD700';cx.fillRect(W/2-90,ty-3,180,6);txt('GOLD LINE',W/2,ty+18,14,'#FFD700');
-    const cy=bot-(bot-top)*this.y;this.cy=cy;cx.fillStyle='#CBFE00';cx.beginPath();cx.roundRect(W/2-70,cy-22,140,44,12);cx.fill();
-    for(let i=0;i<4;i++)emoji('🙌',W/2-48+i*32,cy-30,22);
-    cx.fillStyle='#1A1A1A';cx.fillRect(0,bot+20,W,H);
-    if(this.msg)txt(this.msg,W/2,H*.08+30,42,'#fff');}
+  reset(){this.round=1;this.y=0;this.dir=1;this.speed=1.05;this.lock=0;this.msg='';this.t=0;},
+  update(dt){if(this.lock>0){this.lock-=dt;if(this.lock<=0){this.round++;if(this.round>5){this.round=5;finish();return;}this.y=0;this.dir=1;this.speed+=.3;this.msg='';}return;}
+    this.y+=this.dir*this.speed*dt*(this.dir>0?1:1.4);if(this.y>=1){this.y=1;this.dir=-1;}if(this.y<=0){this.y=0;this.dir=1;}},
+  geo(){const top=H*.17,bot=H*.84;return {top,bot,ty:bot-(bot-top)*.86};},
+  down(){if(this.lock>0)return;const d=Math.abs(this.y-.86);const pts=Math.max(0,Math.round(300-d*1400));score+=pts;
+    this.msg=pts>=270?'PERFECT!':pts>=180?'GREAT!':pts>0?'OK':'MISSED';this.lock=1.15;
+    if(pts>=270){burst(W/2,this.cy,['#FFD54A','#CBFE00','#ffffff','#FF4D8D'],40,340);shake=12;}else if(pts>0)burst(W/2,this.cy,['#CBFE00','#ffffff'],16);
+    pop(pts?'+'+pts:'0',W/2+95,this.cy-20,pts>=270?'#FFD54A':'#CBFE00',34);if(navigator.vibrate)navigator.vibrate(pts>=270?[30,40,30]:20);},
+  draw(dt){this.t+=dt;cover(IMG.bg_drop,.8);const g=this.geo();const tw=54,x0=W/2-tw/2;
+    const grd=cx.createLinearGradient(x0,0,x0+tw,0);grd.addColorStop(0,'#2a2a33');grd.addColorStop(.5,'#5a5a68');grd.addColorStop(1,'#22222a');
+    cx.fillStyle=grd;cx.fillRect(x0+6,g.top-40,tw-12,H);
+    cx.strokeStyle='#15151a';cx.lineWidth=3;for(let y=g.top-40;y<H;y+=34){cx.beginPath();cx.moveTo(x0+6,y);cx.lineTo(x0+tw-6,y+34);cx.moveTo(x0+tw-6,y);cx.lineTo(x0+6,y+34);cx.stroke();}
+    cx.fillStyle='#CBFE00';cx.fillRect(x0+2,g.top-40,5,H);cx.fillRect(x0+tw-7,g.top-40,5,H);
+    for(let y=g.top-30,i=0;y<H;y+=22,i++){const on=((i+Math.floor(this.t*12))%4)===0;cx.fillStyle=on?'#fff6b0':'#6b5a20';cx.beginPath();cx.arc(x0-4,y,3.5,0,7);cx.arc(x0+tw+4,y,3.5,0,7);cx.fill();}
+    rr(x0-12,g.top-64,tw+24,28,8);cx.fillStyle='#1A1A1A';cx.fill();txt('★',W/2,g.top-50,18,'#CBFE00');
+    const pulse=.6+.4*Math.sin(this.t*6);cx.fillStyle='rgba(255,213,74,'+(.3*pulse)+')';cx.fillRect(W/2-125,g.ty-15,250,30);
+    cx.fillStyle='#FFD54A';cx.fillRect(W/2-125,g.ty-3,250,6);cx.save();cx.translate(W/2-112,g.ty);txt('GOLD',0,-16,15,'#FFD54A',true);cx.restore();
+    const cy=g.bot-(g.bot-g.top)*this.y;this.cy=cy;const vib=(this.lock<=0&&this.dir<0)?Math.sin(this.t*60)*1.5:0;
+    if(this.lock<=0){const tr=this.dir>0?1:-1;const gg=cx.createLinearGradient(0,cy+tr*30,0,cy+tr*90);gg.addColorStop(0,'rgba(203,254,0,.35)');gg.addColorStop(1,'rgba(203,254,0,0)');cx.fillStyle=gg;cx.fillRect(W/2-50,Math.min(cy+tr*30,cy+tr*90),100,60);}
+    spr('gondola',W/2+vib,cy,118);
+    if(this.msg)txt(this.msg,W/2,H*.12+20,this.msg==='PERFECT!'?58:46,this.msg==='PERFECT!'?'#FFD54A':'#fff',true);}
 };
 
-// ----- SNACK DASH -----
-games.catch={title:'Snack Dash',how:'Drag the cart left and right. Catch treats for points, dodge the storm clouds. 30 seconds.',dur:30,
-  reset(){objs=[];this.x=W/2;this.t=0;this.hit=0;},
-  update(dt){this.t+=dt;if(Math.random()<dt*(1.6+this.t*.05)){const bad=Math.random()<.22;objs.push({x:30+Math.random()*(W-60),y:-30,v:140+Math.random()*80+this.t*6,bad,e:bad?'⛈️':['🍦','🍿','🍩','🌭','🥤'][Math.floor(Math.random()*5)]});}
-    const cy=H-120;for(const o of objs){o.y+=o.v*dt;if(!o.done&&o.y>cy-30&&o.y<cy+20&&Math.abs(o.x-this.x)<52){o.done=1;if(o.bad){score=Math.max(0,score-25);this.hit=.4;burst(o.x,o.y,'#555',20);}else{score+=10;burst(o.x,o.y,'#CBFE00',12);}}}
-    objs=objs.filter(o=>!o.done&&o.y<H+40);this.hit=Math.max(0,this.hit-dt);},
-  down(p){this.x=p.x;},move(p){this.x=Math.max(40,Math.min(W-40,p.x));},
-  draw(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#FF4D8D');g.addColorStop(1,'#7a1fa2');cx.fillStyle=g;cx.fillRect(0,0,W,H);
-    for(const o of objs)emoji(o.e,o.x,o.y,40);
-    const cy=H-120;cx.fillStyle=this.hit>0?'#ff3b3b':'#CBFE00';cx.beginPath();cx.roundRect(this.x-50,cy-14,100,34,10);cx.fill();
-    cx.fillStyle='#1A1A1A';cx.beginPath();cx.arc(this.x-30,cy+24,10,0,7);cx.arc(this.x+30,cy+24,10,0,7);cx.fill();
-    cx.fillStyle='rgba(255,255,255,.15)';cx.fillRect(0,cy+36,W,4);txt('SNACK DASH',W/2,H-50,22,'rgba(255,255,255,.35)');}
+// ===== SNACK DASH (Sea World) =====
+games.catch={title:'Snack Dash',park:'SEA WORLD',hero:'icecream',how:'Drag the cart along the boardwalk. Catch the seaside treats, dodge the storm clouds. Golden coins are worth 50.',dur:30,
+  reset(){objs=[];this.x=W/2;this.t=0;this.hit=0;this.tilt=0;this.px=W/2;},
+  gy(){return H*.9;},
+  update(dt){this.t+=dt;if(Math.random()<dt*(1.5+this.t*.05)){const r=Math.random();const bad=r<.2,coin=!bad&&r<.27;const foods=['icecream','popcorn','donut','hotdog','soda','pretzel'];
+      objs.push({x:34+Math.random()*(W-68),y:-40,v:150+Math.random()*80+this.t*6,bad,coin,k:bad?'storm':coin?'coin':foods[Math.floor(Math.random()*foods.length)],rot:(Math.random()-.5)*.6,vr:(Math.random()-.5)*2});}
+    const cy=this.gy()-50;for(const o of objs){o.y+=o.v*dt;o.rot+=o.vr*dt;if(!o.done&&o.y>cy-36&&o.y<cy+14&&Math.abs(o.x-this.x)<60){o.done=1;
+      if(o.bad){score=Math.max(0,score-25);this.hit=.5;shake=10;burst(o.x,o.y,['#555','#8899aa','#ffe14d'],22);pop('-25',o.x,o.y-30,'#ff4d6d',30);}
+      else{const pts=o.coin?50:10;score+=pts;burst(o.x,o.y,o.coin?['#FFD54A','#fff']:['#CBFE00','#fff','#FF4D8D'],o.coin?24:12);pop('+'+pts,o.x,o.y-30,o.coin?'#FFD54A':'#CBFE00',o.coin?36:28);}}}
+    objs=objs.filter(o=>!o.done&&o.y<H+60);this.hit=Math.max(0,this.hit-dt);
+    this.tilt+=((this.x-this.px)*.02-this.tilt)*Math.min(1,dt*10);this.px=this.x;},
+  down(p){this.x=Math.max(50,Math.min(W-50,p.x));},move(p){this.x=Math.max(50,Math.min(W-50,p.x));},
+  draw(){cover(IMG.bg_sea,1);
+    for(const o of objs){if(o.k==='storm')spr('storm',o.x,o.y,66,0);else spr(o.k,o.x,o.y,o.coin?44:54,o.rot);}
+    const cy=this.gy()-50;cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(this.x,this.gy()+4,62,9,0,0,7);cx.fill();
+    spr('cart',this.x,cy,108,this.tilt,this.hit>0&&Math.floor(this.hit*20)%2?0.4:1,-1);}
 };
 </script>
 </body>
