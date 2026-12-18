@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0E2A47">
+<meta name="robots" content="noindex, nofollow">
+<title>Powder Run</title>
+<style>
+:root{--ink:#0E2A47;--ice:#EAF4FF;--hot:#FF5A2B;--blue:#1E7BFF;--gold:#FFC93C;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#cfe3f5;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+.tl,.tr{position:absolute;top:calc(10px + var(--safe-t));display:flex;flex-direction:column;gap:6px}
+.tl{left:74px}.tr{right:10px;align-items:flex-end}
+.chip{background:rgba(255,255,255,.88);border-radius:8px;padding:4px 10px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(14,42,71,.18)}
+.chip small{font-size:11px;font-weight:700;opacity:.6;margin-right:4px;letter-spacing:.06em}
+#score{font-size:24px}#speed{font-size:24px}#time{font-size:17px}
+#combo{font-size:14px;color:#fff;background:var(--blue)}
+#prog{position:absolute;left:50%;transform:translateX(-50%);top:calc(14px + var(--safe-t));width:6px;height:120px;border-radius:3px;background:rgba(255,255,255,.6);display:none}
+#progbar{position:absolute;left:12%;right:12%;top:calc(84px + var(--safe-t));height:6px;border-radius:3px;background:rgba(255,255,255,.55);overflow:hidden}
+#progfill{height:100%;width:0;background:var(--hot)}
+#pause{position:fixed;left:10px;top:calc(10px + var(--safe-t));width:56px;height:56px;border-radius:12px;background:rgba(255,255,255,.88);font-size:22px;font-weight:900;pointer-events:auto;box-shadow:0 2px 8px rgba(14,42,71,.18)}
+#mute{position:fixed;left:10px;top:calc(72px + var(--safe-t));width:56px;height:56px;border-radius:12px;background:rgba(255,255,255,.88);font-size:20px;pointer-events:auto;box-shadow:0 2px 8px rgba(14,42,71,.18)}
+#pops{position:absolute;left:0;right:0;top:32%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pop{font-weight:900;font-size:28px;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 14px rgba(14,42,71,.5);animation:pop 1.3s ease-out forwards;white-space:nowrap}
+.pop.small{font-size:18px}.pop.bad{color:#FFD0C4}.pop.gold{color:var(--gold)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.15);opacity:1}25%{transform:scale(1)}80%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
+#warn{white-space:nowrap;position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--hot);color:#fff;font-weight:900;padding:6px 14px;border-radius:8px;font-size:16px;letter-spacing:.04em}
+#flash{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,0) 40%,rgba(255,240,200,.75));opacity:0}
+#flash.on{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#hint{position:absolute;left:0;right:0;bottom:calc(18px + var(--safe-b));text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(14,42,71,.8);font-size:15px;transition:opacity .6s}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;font-weight:900;color:#fff;text-shadow:0 4px 0 var(--ink)}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;padding-top:calc(24px + var(--safe-t));padding-bottom:calc(24px + var(--safe-b));background:linear-gradient(180deg,rgba(14,42,71,.25),rgba(14,42,71,.82));color:#fff;text-align:center}
+.logo{font-size:54px;font-weight:900;line-height:.9;letter-spacing:-.02em;text-shadow:0 4px 0 var(--ink)}
+.logo span{display:block;color:var(--hot)}
+.card{background:rgba(255,255,255,.94);color:var(--ink);border-radius:16px;padding:16px 18px;max-width:360px;width:100%;text-align:left;font-size:15px;line-height:1.45}
+.card b{color:var(--blue)}
+.card ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.big{min-height:60px;min-width:220px;padding:0 28px;border-radius:30px;background:var(--hot);color:#fff;font-size:22px;font-weight:900;letter-spacing:.04em;box-shadow:0 5px 0 #B33A16}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #B33A16}
+.ghost{min-height:56px;min-width:180px;padding:0 22px;border-radius:28px;background:rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:17px;border:2px solid rgba(255,255,255,.6)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px dashed rgba(14,42,71,.15)}
+.row:last-child{border:0}
+.total{font-size:22px;font-weight:900;margin-top:6px}
+.medal{font-size:28px;font-weight:900;color:var(--gold);text-shadow:0 3px 0 var(--ink)}
+.best{opacity:.85;font-weight:700}
+.card{font-size:14px;padding:12px 16px}
+.conds{display:flex;gap:6px;width:100%;max-width:360px}
+.cond{flex:1;min-height:56px;border-radius:12px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);color:#fff;font-weight:800;font-size:14px}
+.cond.on{background:#fff;color:var(--ink);border-color:#fff}
+#split{position:absolute;left:50%;transform:translateX(-50%);top:calc(98px + var(--safe-t));font-weight:900;font-size:22px;padding:2px 12px;border-radius:8px;color:#fff}
+#split.ahead{background:#2bb673}#split.behind{background:#e8342b}
+#ghostChip{position:absolute;right:10px;top:calc(98px + var(--safe-t));font-size:11px;background:#9fe0ff;color:var(--ink)}
+#comboBox{position:absolute;left:50%;transform:translateX(-50%);top:26%;background:var(--gold);color:var(--ink);font-weight:900;font-size:18px;padding:4px 14px;border-radius:10px;white-space:nowrap;box-shadow:0 3px 0 rgba(14,42,71,.4)}
+#bal{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(90px + var(--safe-b));width:60%;max-width:280px;height:14px;border-radius:7px;background:linear-gradient(90deg,#e8342b,#ffc93c 30%,#2bb673 45%,#2bb673 55%,#ffc93c 70%,#e8342b);box-shadow:0 2px 6px rgba(14,42,71,.3)}
+#balDot{position:absolute;top:-5px;width:6px;height:24px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 0 2px var(--ink)}
+.courses{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px}
+.course{display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 16px;border-radius:16px;background:var(--hot);color:#fff;text-align:left;box-shadow:0 5px 0 #B33A16}
+.course:active{transform:translateY(3px);box-shadow:0 2px 0 #B33A16}
+.course span{display:flex;flex-direction:column;line-height:1.2}
+.course b{font-size:21px;font-weight:900}.course small{font-size:13px;opacity:.92}.course em{font-style:normal;font-size:12px;font-weight:800;opacity:.85;margin-top:2px}
+.mark{flex:none;width:28px;height:28px;border:3px solid #fff}
+.mark.blue{background:var(--blue);border-radius:50%}
+.mark.black{background:#111;transform:rotate(45deg) scale(.85)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="tl">
+    <div class="chip" id="score"><small>PTS</small>0</div>
+    <div class="chip hidden" id="combo">x1.0 GATE STREAK</div>
+  </div>
+  <div class="tr">
+    <div class="chip" id="speed"><small>KM/H</small>0</div>
+    <div class="chip" id="time">00:00.0</div>
+  </div>
+  <div id="progbar"><div id="progfill"></div></div>
+  <div id="split" class="hidden"></div>
+  <div class="chip hidden" id="ghostChip">GHOST ON</div>
+  <div id="comboBox" class="hidden"></div>
+  <div id="bal" class="hidden"><div id="balDot"></div></div>
+  <div id="pops"></div>
+  <div id="warn" class="hidden">BACK TO THE PISTE</div>
+  <div id="hint">Drag left or right to carve</div>
+  <div id="count" class="hidden"></div>
+  <div id="flash"></div>
+</div>
+<button id="pause" class="hidden" aria-label="Pause">II</button>
+<button id="mute" class="hidden" aria-label="Sound">&#9835;</button>
+
+<div id="title" class="screen">
+  <div class="logo">POWDER<span>RUN</span></div>
+  <div class="card">
+    <ul>
+      <li><b>Drag</b> left or right to carve. Let go to tuck and go faster.</li>
+      <li><b>Ski through the gates</b> to build your streak multiplier.</li>
+      <li><b>Dodge the trees.</b> Skim past them and overtake the other skiers for bonus points.</li>
+      <li><b>Slide the boxes and rails.</b> Steer to keep your balance. Tricks and slides chain into a combo until you touch snow.</li>
+      <li>Gentle turns hold speed, hard turns skid. Swipe <b>down</b> to hockey stop.</li>
+      <li><b>Hit the kickers.</b> In the air swipe <b>left/right</b> to spin, <b>up</b> to flip, <b>down</b> to grab. Land straight!</li>
+      <li>Swipe <b>up</b> to hop. Beat your <b>ghost</b> from your fastest run.</li>
+    </ul>
+  </div>
+  <div class="conds">
+    <button class="cond" data-c="morning">Morning</button><button class="cond" data-c="sunset">Sunset</button><button class="cond" data-c="storm">Storm</button><button class="cond" data-c="night">Night</button>
+  </div>
+  <div class="courses">
+    <button class="course" id="go" data-id="pine"><i class="mark blue"></i><span><b>Pine Valley</b><small>Blue run, 2.0 km, wide and flowing</small><em id="best-pine"></em></span></button>
+    <button class="course" id="go2" data-id="ridge"><i class="mark black"></i><span><b>Black Ridge</b><small>Black run, 2.4 km, steep, tight, 7 kickers</small><em id="best-ridge"></em></span></button>
+  </div>
+  <div style="font-size:12px;opacity:.7">Keys: arrows steer, space hops, down stops, arrows in the air for tricks</div>
+</div>
+
+<div id="paused" class="screen hidden">
+  <div class="logo" style="font-size:44px">PAUSED</div>
+  <button class="big" id="resume">RESUME</button>
+  <button class="ghost" id="restart">RESTART</button>
+</div>
+
+<div id="results" class="screen hidden">
+  <div class="logo" style="font-size:44px">FINISH</div>
+  <div class="best" id="resCourse"></div>
+  <div class="medal" id="medal"></div>
+  <div class="card" id="breakdown"></div>
+  <div class="best" id="bestRes"></div>
+  <button class="big" id="again">RIDE AGAIN</button>
+  <button class="ghost" id="change">CHANGE RUN</button>
+</div>
+
+<script type="module" src="./js/game.js"></script>
+</body>
+</html>
