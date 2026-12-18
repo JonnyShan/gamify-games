@@ -60,20 +60,20 @@
 <div id="app">
   <!-- HUB -->
   <div class="view on" id="hub">
-    <header><div class="brand">THE PARK ARCADE</div><div class="tix imp" id="tixTop">🎟 0</div></header>
+    <header><div style="border:1.5px dashed #CBFE00;color:#CBFE00;border-radius:10px;padding:6px 10px;font-size:10px;letter-spacing:1.5px;font-weight:700">PARK LOGO HERE</div><div class="tix imp" id="tixTop">🎟 0</div></header>
     <h1 class="imp">The Theme Park<br><span>Arcade</span></h1>
-    <p class="sub">Quick games inspired by the rides. Play, earn tickets, top the weekly board.</p>
+    <p class="sub">Quick games inspired by Movie World, Sea World and Wet'n'Wild. Play, earn tickets, top the weekly board.</p>
     <div class="banner"><div class="ic">🎫</div><div><b>GOT A TICKET ALREADY?</b><small>Scan your pass to play for front-row rides and fast-track upgrades on your visit day.</small></div></div>
     <div class="games">
-      <div class="g g1" data-game="splash"><div class="art">💦</div><h3 class="imp">Splash<br>Shot</h3><p>Soak every target in 30 seconds.</p><div class="best" id="b-splash">Best 0</div></div>
-      <div class="g g2" data-game="drop"><div class="art">🎢</div><h3 class="imp">Drop<br>Tower</h3><p>Stop the car right at the top. Five drops.</p><div class="best" id="b-drop">Best 0</div></div>
-      <div class="g g3" data-game="catch"><div class="art">🍦</div><h3 class="imp">Snack<br>Dash</h3><p>Catch the treats, dodge the storm clouds.</p><div class="best" id="b-catch">Best 0</div></div>
+      <div class="g g1" data-game="splash"><div class="art">💦</div><h3 class="imp">Splash<br>Shot</h3><p>A Wet'n'Wild soak-off. 30 seconds.</p><div class="best" id="b-splash">Best 0</div></div>
+      <div class="g g2" data-game="drop"><div class="art">🎢</div><h3 class="imp">Drop<br>Tower</h3><p>Inspired by Batwing Spaceshot. Stop it at the top.</p><div class="best" id="b-drop">Best 0</div></div>
+      <div class="g g3" data-game="catch"><div class="art">🍦</div><h3 class="imp">Snack<br>Dash</h3><p>Catch the park treats, dodge the storm clouds.</p><div class="best" id="b-catch">Best 0</div></div>
     </div>
     <div class="sec">PRIZE SHELF</div>
     <div class="prizes">
-      <div class="pz"><div class="e">⚡</div><b>Fast-track day</b>Skip the queue on selected rides<div class="need">Weekly top 10</div></div>
-      <div class="pz"><div class="e">👨‍👩‍👧</div><b>Family day pass</b>Four tickets, one big day<div class="need">Monthly #1</div></div>
-      <div class="pz"><div class="e">🎢</div><b>Front-row ride</b>First car on the big coaster<div class="need">500 tickets</div></div>
+      <div class="pz"><div class="e">⚡</div><b>Fast Track day</b>Skip the queue on selected rides<div class="need">Weekly top 10</div></div>
+      <div class="pz"><div class="e">👨‍👩‍👧</div><b>Annual Pass</b>All four parks, all year<div class="need">Monthly #1</div></div>
+      <div class="pz"><div class="e">🎢</div><b>Front-row ride</b>First car on DC Rivals HyperCoaster<div class="need">500 tickets</div></div>
       <div class="pz"><div class="e">🍟</div><b>Snack voucher</b>Treat yourself in park<div class="need">200 tickets</div></div>
     </div>
     <div class="sec">THIS WEEK'S LEADERBOARD</div>
@@ -124,7 +124,7 @@ function txt(t,x,y,s,c='#fff'){cx.font=s+'px Anton,Impact,Arial';cx.fillStyle=c;
 document.querySelectorAll('.g').forEach(el=>el.onclick=()=>open(el.dataset.game));
 $('quit').onclick=()=>{stop();show('hub');renderHub();};
 function open(k){cur=games[k];show('gv');fit();score=0;objs=[];parts=[];$('hScore').textContent=0;$('hTime').textContent=cur.timeLabel?cur.timeLabel():Math.ceil(cur.dur);
-  overlay(`<div class="imp" style="font-size:13px;letter-spacing:3px;opacity:.6">THE PARK ARCADE</div><h2 class="imp">${cur.title}</h2><p>${cur.how}</p><button class="btn" id="play">PLAY</button>`);
+  overlay(`<div class="imp" style="font-size:13px;letter-spacing:3px;opacity:.6">VILLAGE ROADSHOW THEME PARKS</div><h2 class="imp">${cur.title}</h2><p>${cur.how}</p><button class="btn" id="play">PLAY</button>`);
   $('play').onclick=e=>{e.stopPropagation();begin();};
   cur.reset(); drawFrame(0);
   if(!running){last=performance.now();raf=requestAnimationFrame(loop);}
