@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Ride the Thrill</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Impact,'Arial Narrow Bold',Arial,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  .top{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start}
+  .pill{background:rgba(0,0,0,.55);border:2px solid #CBFE00;border-radius:999px;padding:6px 14px;font-size:18px;letter-spacing:1px}
+  .pill small{font-family:Arial,sans-serif;font-size:10px;opacity:.75;display:block;letter-spacing:1.5px}
+  #speed{text-align:right}
+  #gauge{position:absolute;left:16px;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));height:12px;background:rgba(255,255,255,.18);border-radius:8px;overflow:hidden}
+  #gfill{height:100%;width:0;background:#CBFE00}
+  #glab{position:absolute;left:16px;bottom:calc(38px + env(safe-area-inset-bottom));font-family:Arial,sans-serif;font-size:11px;letter-spacing:2px;opacity:.8}
+  #prompt{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:54px;color:#CBFE00;text-shadow:0 4px 0 #000;opacity:0;transform:scale(.8);transition:opacity .15s,transform .15s}
+  #prompt.on{opacity:1;transform:scale(1)}
+  #flash{position:absolute;left:0;right:0;top:52%;text-align:center;font-size:26px;opacity:0;transition:opacity .3s}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#2a2a2a 0%,#0d0d0d 70%);pointer-events:auto;z-index:5}
+  .screen h1{font-size:58px;line-height:.92;margin:0 0 10px;letter-spacing:1px;text-transform:uppercase}
+  .screen h1 span{color:#CBFE00}
+  .screen p{font-family:Arial,sans-serif;font-size:15px;max-width:320px;opacity:.85;line-height:1.45;margin:8px 0}
+  .btn{margin-top:22px;background:#CBFE00;color:#111;border:0;border-radius:999px;padding:16px 42px;font-family:Impact,Arial,sans-serif;font-size:24px;letter-spacing:1.5px;cursor:pointer}
+  .tag{font-family:Arial,sans-serif;font-size:11px;letter-spacing:3px;opacity:.6;margin-bottom:14px}
+  .how{display:flex;gap:10px;margin-top:14px}
+  .how div{background:rgba(255,255,255,.07);border-radius:14px;padding:10px 8px;width:96px;font-family:Arial,sans-serif;font-size:11px;line-height:1.35}
+  .how b{display:block;font-family:Impact,Arial;font-size:20px;color:#CBFE00;font-weight:normal}
+  .big{font-size:84px;color:#CBFE00;line-height:1}
+  .note{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));left:0;right:0;font-family:Arial,sans-serif;font-size:10px;opacity:.45;text-align:center}
+  #reward{margin-top:16px;border:2px dashed #CBFE00;border-radius:16px;padding:12px 16px;font-family:Arial,sans-serif;font-size:13px;max-width:300px}
+  #reward b{font-family:Impact,Arial;font-weight:normal;font-size:22px;color:#CBFE00;display:block;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="top">
+    <div class="pill" id="score"><small>THRILL POINTS</small>0</div>
+    <div class="pill" id="speed"><small>KM/H</small>0</div>
+  </div>
+  <div id="prompt">HANDS UP!</div>
+  <div id="flash"></div>
+  <div id="glab">SCREAM METER</div>
+  <div id="gauge"><div id="gfill"></div></div>
+</div>
+
+<div class="screen" id="start">
+  <div class="tag">INTERACTIVE RIDE PREVIEW</div>
+  <h1>Ride the<br><span>Thrill</span></h1>
+  <p>Strap in for a first-person taste of the park's biggest drop.</p>
+  <div class="how">
+    <div><b>HOLD</b>on the climb to crank the chain lift</div>
+    <div><b>TAP</b>when you see HANDS UP for airtime points</div>
+    <div><b>WIN</b>top scores unlock park rewards</div>
+  </div>
+  <button class="btn" id="go">RIDE NOW</button>
+  <div class="note">Concept demo. Illustrative track, not a real ride.</div>
+</div>
+
+<div class="screen" id="end" style="display:none">
+  <div class="tag">YOUR RIDE</div>
+  <div class="big" id="final">0</div>
+  <p>thrill points</p>
+  <p id="rank" style="font-family:Impact,Arial;font-size:26px;opacity:1;letter-spacing:1px"></p>
+  <div id="reward"><b>WEEKLY LEADERBOARD</b><span id="rtext"></span></div>
+  <button class="btn" id="again">RIDE AGAIN</button>
+  <div class="note">Rewards shown are illustrative for the concept.</div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x9fd8ff, 120, 900);
+const camera = new THREE.PerspectiveCamera(78, innerWidth/innerHeight, 0.1, 2000);
+
+// sky
+const skyGeo = new THREE.SphereGeometry(1500, 32, 16);
+const skyMat = new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{},vertexShader:`varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 v;void main(){float h=v.y;vec3 top=vec3(.18,.45,.92);vec3 mid=vec3(.62,.85,1.);vec3 hor=vec3(1.,.86,.62);vec3 c=mix(hor,mid,smoothstep(0.,.18,h));c=mix(c,top,smoothstep(.18,.7,h));gl_FragColor=vec4(c,1.);}`});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x447733, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(200,400,100); scene.add(sun);
+
+// ground
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000,4000), new THREE.MeshLambertMaterial({color:0x5aa64a}));
+ground.rotation.x = -Math.PI/2; scene.add(ground);
+// water lagoon
+const lagoon = new THREE.Mesh(new THREE.CircleGeometry(160,48), new THREE.MeshLambertMaterial({color:0x2b8fd6}));
+lagoon.rotation.x=-Math.PI/2; lagoon.position.set(260,0.2,-420); scene.add(lagoon);
+
+// track: closed spline
+const P = [
+ [0,6,0],[0,6,-60],[0,40,-140],[0,78,-210],[0,82,-235],[0,10,-300],[20,4,-350],[90,8,-400],[150,26,-420],
+ [200,42,-380],[230,30,-320],[220,12,-260],[180,22,-200],[140,40,-150],[120,18,-90],[140,8,-30],[200,16,20],
+ [250,34,70],[240,20,140],[180,8,170],[110,14,160],[60,26,120],[20,12,70],[0,6,30]
+].map(p=>new THREE.Vector3(p[0],p[1],p[2]));
+const curve = new THREE.CatmullRomCurve3(P, true, 'catmullrom', 0.35);
+const L = curve.getLength();
+
+// rails
+const N = 1600;
+function railCurve(offset){
+  const pts=[];
+  for(let i=0;i<N;i++){
+    const t=i/N, p=curve.getPointAt(t), tan=curve.getTangentAt(t);
+    const side=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,1,0)).normalize();
+    pts.push(p.clone().addScaledVector(side,offset).add(new THREE.Vector3(0,0.4,0)));
+  }
+  return new THREE.CatmullRomCurve3(pts,true);
+}
+const railMat = new THREE.MeshStandardMaterial({color:0xCBFE00, metalness:.4, roughness:.35});
+for(const o of [-1.1,1.1]) scene.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve(o),1600,0.18,6,true), railMat));
+const spineMat = new THREE.MeshStandardMaterial({color:0x222222, metalness:.5, roughness:.5});
+scene.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve(0),1600,0.35,6,true).translate(0,-0.6,0), spineMat));
+// ties + supports
+const tieGeo = new THREE.BoxGeometry(2.8,0.15,0.4), tieMat=new THREE.MeshLambertMaterial({color:0x333333});
+const supMat = new THREE.MeshLambertMaterial({color:0xdddddd});
+const ties = new THREE.InstancedMesh(tieGeo, tieMat, 900);
+const m4 = new THREE.Matrix4(), q=new THREE.Quaternion();
+for(let i=0;i<900;i++){
+  const t=i/900, p=curve.getPointAt(t), tan=curve.getTangentAt(t);
+  q.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),tan,new THREE.Vector3(0,1,0)));
+  m4.compose(p.clone().add(new THREE.Vector3(0,0.25,0)), q, new THREE.Vector3(1,1,1));
+  ties.setMatrixAt(i,m4);
+  if(i%12===0 && p.y>3){
+    const s=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.5,p.y,6), supMat);
+    s.position.set(p.x,p.y/2-0.4,p.z); scene.add(s);
+  }
+}
+scene.add(ties);
+
+// scenery: trees, colourful buildings, ferris wheel
+const treeGeo=new THREE.ConeGeometry(4,12,7), treeMat=new THREE.MeshLambertMaterial({color:0x2f7a35});
+const trees=new THREE.InstancedMesh(treeGeo,treeMat,320);
+let tc=0; const rnd=(a,b)=>a+Math.random()*(b-a);
+while(tc<320){
+  const x=rnd(-500,700), z=rnd(-900,500);
+  const tt=curve.getUtoTmapping? null:null;
+  let near=false; for(let k=0;k<P.length;k++){ if(Math.hypot(P[k].x-x,P[k].z-z)<22){near=true;break;} }
+  if(near) continue;
+  m4.compose(new THREE.Vector3(x,6,z), new THREE.Quaternion(), new THREE.Vector3(1,rnd(.7,1.5),1)); trees.setMatrixAt(tc++,m4);
+}
+scene.add(trees);
+const cols=[0xff4d6d,0xffb703,0x4cc9f0,0x9b5de5,0xf15bb5,0xffffff];
+for(let i=0;i<40;i++){
+  const w=rnd(10,26),h=rnd(8,30),d=rnd(10,26);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color:cols[i%cols.length]}));
+  const a=rnd(0,Math.PI*2), r=rnd(320,620); b.position.set(120+Math.cos(a)*r,h/2,-150+Math.sin(a)*r); scene.add(b);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.75,8,4), new THREE.MeshLambertMaterial({color:0xffffff}));
+  roof.position.set(b.position.x,h+4,b.position.z); roof.rotation.y=Math.PI/4; scene.add(roof);
+}
+const wheel=new THREE.Group();
+const ring=new THREE.Mesh(new THREE.TorusGeometry(40,1.2,8,48), new THREE.MeshStandardMaterial({color:0xffffff}));
+wheel.add(ring);
+for(let i=0;i<16;i++){
+  const a=i/16*Math.PI*2;
+  const spoke=new THREE.Mesh(new THREE.BoxGeometry(0.6,40,0.6), new THREE.MeshLambertMaterial({color:0xdddddd}));
+  spoke.position.set(Math.cos(a)*20,Math.sin(a)*20,0); spoke.rotation.z=a-Math.PI/2; wheel.add(spoke);
+  const gond=new THREE.Mesh(new THREE.BoxGeometry(4,4,4), new THREE.MeshLambertMaterial({color:cols[i%5]}));
+  gond.position.set(Math.cos(a)*40,Math.sin(a)*40,0); wheel.add(gond);
+}
+wheel.position.set(-120,46,-260); wheel.rotation.y=0.6; scene.add(wheel);
+
+// car (front of train), seen from rider POV
+const car=new THREE.Group();
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.7,2.2), new THREE.MeshStandardMaterial({color:0x1A1A1A,metalness:.3,roughness:.6}));
+body.position.set(0,0.9,-1.4); car.add(body);
+const bar=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.07,8,20,Math.PI), new THREE.MeshStandardMaterial({color:0xCBFE00}));
+bar.position.set(0,1.45,-0.4); bar.rotation.x=-0.3; car.add(bar);
+scene.add(car);
+
+// hands
+const handMat=new THREE.MeshLambertMaterial({color:0xe0ac69});
+const hands=[];
+for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.CapsuleGeometry(0.16,0.7,4,8),handMat); h.position.set(s*0.55,0.6,-0.9); car.add(h); hands.push(h);}
+
+// airtime zones (fraction of track) computed from steep descents
+const airZones=[];
+{
+  let prev=curve.getPointAt(0).y;
+  for(let i=1;i<400;i++){const t=i/400, y=curve.getPointAt(t).y, dy=y-prev; prev=y;
+    if(dy<-0.9 && (!airZones.length || t-airZones[airZones.length-1].t>0.06)) airZones.push({t,hit:false,shown:false});}
+}
+
+// game state
+let state='idle', u=0, v=0, score=0, scream=0, lap=0, holding=false, handsT=0, prompt=null, flashT=0;
+const $=id=>document.getElementById(id);
+const scoreEl=$('score'), speedEl=$('speed'), promptEl=$('prompt'), flashEl=$('flash'), gfill=$('gfill');
+function setPill(el,label,val){el.innerHTML='<small>'+label+'</small>'+val;}
+function flash(txt){flashEl.textContent=txt;flashEl.style.opacity=1;flashT=0.9;}
+let LIFT_END=0.1; {let best=0;for(let i=0;i<200;i++){const t=i/200*0.3;const y=curve.getPointAt(t).y;if(y>best){best=y;LIFT_END=t;}}}
+
+function tap(){
+  if(state!=='ride') return;
+  handsT=0.6;
+  if(prompt && !prompt.hit){
+    prompt.hit=true; const pts=250+Math.round(v*4); score+=pts; scream=Math.min(1,scream+0.25);
+    flash('+'+pts+' AIRTIME'); promptEl.classList.remove('on'); prompt=null;
+    if(navigator.vibrate) navigator.vibrate(40);
+  } else { score+=5; }
+}
+addEventListener('pointerdown',e=>{holding=true;tap();});
+addEventListener('pointerup',()=>holding=false);
+addEventListener('pointercancel',()=>holding=false);
+addEventListener('keydown',e=>{if(e.code==='Space'){if(!holding){holding=true;tap();}}});
+addEventListener('keyup',e=>{if(e.code==='Space')holding=false;});
+
+function start(){
+  $('start').style.display='none'; $('end').style.display='none';
+  state='ride'; u=0.0; v=4; score=0; scream=0; lap=0; airZones.forEach(z=>{z.hit=false;z.shown=false;});
+}
+$('go').onclick=e=>{e.stopPropagation();start();};
+$('again').onclick=e=>{e.stopPropagation();start();};
+
+function end(){
+  state='done';
+  $('final').textContent=score.toLocaleString();
+  const r = score>5000?['COASTER LEGEND','You made the weekly leaderboard. Top 10 scores win front-row ride passes.']:score>4200?['THRILL SEEKER','So close. Beat 5,000 to make the weekly leaderboard.']:['FIRST TIMER','Tap on every HANDS UP to climb the weekly leaderboard.'];
+  $('rank').textContent=r[0]; $('rtext').textContent=r[1];
+  $('end').style.display='flex';
+}
+
+const up=new THREE.Vector3(0,1,0), tmpM=new THREE.Matrix4();
+let last=performance.now();
+function frame(now){
+  const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now;
+  if(state==='ride'||state==='idle'){
+    const tan=curve.getTangentAt(u);
+    if(state==='idle'){ v=8; }
+    else if(u<LIFT_END){ v = holding? Math.min(v+20*dt,20): Math.max(v-6*dt,9); if(holding) score+=Math.round(20*dt*10)/10|0; }
+    else { v += -9.81*tan.y*dt*3.2 - v*0.012*dt*10; v=Math.max(v,12); v=Math.min(v,34); }
+    u += v*dt/L;
+    if(state==='ride' && u>=1){ u-=1; end(); }
+    if(state==='idle' && u>=1) u-=1;
+    if(state==='ride'){
+      // airtime prompts
+      for(const z of airZones){
+        const d=u-z.t;
+        if(d>-0.012 && d<0.02 && !z.shown && u>LIFT_END){ z.shown=true; prompt=z; promptEl.classList.add('on'); }
+        if(prompt===z && d>0.02){ promptEl.classList.remove('on'); prompt=null; }
+      }
+      scream=Math.max(0,scream-0.08*dt); score+=Math.round(v*dt*2);
+    }
+    const p=curve.getPointAt(u), t2=curve.getTangentAt(Math.min(u+0.002,0.9999));
+    const pos=p.clone().add(new THREE.Vector3(0,2.6,0)).addScaledVector(t2,1.2);
+    tmpM.lookAt(new THREE.Vector3(), t2.clone().negate(), up);
+    car.position.copy(p).add(new THREE.Vector3(0,0.2,0)); car.quaternion.setFromRotationMatrix(tmpM);
+    camera.position.copy(pos);
+    const look=curve.getPointAt((u+0.018)%1).add(new THREE.Vector3(0,1.2,0));
+    camera.lookAt(look);
+    // shake
+    const sh=Math.min(v/60,0.6)*0.04; camera.rotation.z += (Math.random()-.5)*sh; camera.rotation.x += (Math.random()-.5)*sh;
+    setPill(scoreEl,'THRILL POINTS',score.toLocaleString()); setPill(speedEl,'KM/H',Math.round(v*3.6));
+    gfill.style.width=(scream*100)+'%';
+  }
+  handsT=Math.max(0,handsT-dt);
+  hands.forEach((h,i)=>{const t=handsT>0||(prompt&&prompt.hit)?1:0; h.position.y=0.6+t*1.0; h.rotation.z=(i?-1:1)*t*0.35;});
+  if(flashT>0){flashT-=dt; if(flashT<=0) flashEl.style.opacity=0;}
+  wheel.rotation.z+=dt*0.08;
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+window.__dbg={set:(x,vv)=>{u=x;v=vv;},get:()=>({u,v,score,L,az:airZones.length,LIFT_END})};
+requestAnimationFrame(frame);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
