@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>The Theme Park Arcade</title>
+<style>
+  :root{--ink:#1A1A1A;--lime:#CBFE00;--pink:#FF4D8D;--sky:#3FA9FF;--sun:#FFC93C;--card:#242424}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .imp{font-family:Impact,'Arial Narrow Bold',Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+  #app{position:fixed;inset:0;max-width:480px;margin:0 auto;background:var(--ink);overflow:hidden}
+  .view{position:absolute;inset:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:none}
+  .view.on{display:block}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .brand{font-size:13px;letter-spacing:3px;opacity:.7}
+  .tix{background:var(--lime);color:#111;border-radius:999px;padding:6px 12px;font-size:16px}
+  h1{font-size:46px;line-height:.92;margin:6px 0 4px}
+  h1 span{color:var(--lime)}
+  .sub{opacity:.75;font-size:14px;margin:0 0 16px}
+  .banner{background:linear-gradient(120deg,#2b2b2b,#1f1f1f);border:1.5px solid var(--lime);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:16px}
+  .banner .ic{font-size:30px}
+  .banner b{display:block;font-family:Impact,Arial;font-weight:normal;font-size:19px;letter-spacing:.5px}
+  .banner small{opacity:.75}
+  .games{display:grid;gap:12px}
+  .g{border-radius:20px;padding:16px;min-height:120px;position:relative;overflow:hidden;cursor:pointer;color:#111}
+  .g h3{margin:0;font-size:30px;line-height:.95}
+  .g p{margin:6px 0 0;font-size:13px;max-width:62%;font-weight:600}
+  .g .best{position:absolute;right:14px;bottom:12px;background:rgba(0,0,0,.8);color:#fff;border-radius:999px;padding:5px 10px;font-size:12px}
+  .g .art{position:absolute;right:10px;top:8px;font-size:58px}
+  .g1{background:var(--sky)}.g2{background:var(--sun)}.g3{background:var(--pink)}
+  .sec{margin:22px 0 10px;font-size:12px;letter-spacing:3px;opacity:.6}
+  .prizes{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+  .pz{flex:0 0 140px;background:var(--card);border-radius:16px;padding:12px;font-size:12px}
+  .pz .e{font-size:30px}
+  .pz b{display:block;font-family:Impact,Arial;font-weight:normal;font-size:17px;margin:4px 0 2px}
+  .pz .need{color:var(--lime);font-weight:700}
+  .board{background:var(--card);border-radius:16px;padding:6px 12px}
+  .row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #333;font-size:14px}
+  .row:last-child{border:0}
+  .row.me{color:var(--lime);font-weight:700}
+  .fine{font-size:10px;opacity:.45;margin-top:18px;line-height:1.4}
+  /* game view */
+  #gv{padding:0}
+  #gc{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .ghud{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+  .ghud div{background:rgba(0,0,0,.6);border-radius:999px;padding:6px 14px;font-size:20px}
+  .back{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:12px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-size:13px}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(17,17,17,.88);padding:24px}
+  .overlay h2{font-size:50px;margin:0;line-height:.95}
+  .overlay p{max-width:300px;opacity:.85}
+  .btn{background:var(--lime);color:#111;border:0;border-radius:999px;padding:14px 36px;font-family:Impact,Arial;font-size:22px;letter-spacing:1px;margin-top:14px;cursor:pointer}
+  .ghost{background:transparent;color:#fff;border:1.5px solid #555;font-size:16px;padding:10px 24px}
+  .earn{font-size:64px;color:var(--lime);line-height:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- HUB -->
+  <div class="view on" id="hub">
+    <header><div class="brand">THE PARK ARCADE</div><div class="tix imp" id="tixTop">🎟 0</div></header>
+    <h1 class="imp">The Theme Park<br><span>Arcade</span></h1>
+    <p class="sub">Quick games inspired by the rides. Play, earn tickets, top the weekly board.</p>
+    <div class="banner"><div class="ic">🎫</div><div><b>GOT A TICKET ALREADY?</b><small>Scan your pass to play for front-row rides and fast-track upgrades on your visit day.</small></div></div>
+    <div class="games">
+      <div class="g g1" data-game="splash"><div class="art">💦</div><h3 class="imp">Splash<br>Shot</h3><p>Soak every target in 30 seconds.</p><div class="best" id="b-splash">Best 0</div></div>
+      <div class="g g2" data-game="drop"><div class="art">🎢</div><h3 class="imp">Drop<br>Tower</h3><p>Stop the car right at the top. Five drops.</p><div class="best" id="b-drop">Best 0</div></div>
+      <div class="g g3" data-game="catch"><div class="art">🍦</div><h3 class="imp">Snack<br>Dash</h3><p>Catch the treats, dodge the storm clouds.</p><div class="best" id="b-catch">Best 0</div></div>
+    </div>
+    <div class="sec">PRIZE SHELF</div>
+    <div class="prizes">
+      <div class="pz"><div class="e">⚡</div><b>Fast-track day</b>Skip the queue on selected rides<div class="need">Weekly top 10</div></div>
+      <div class="pz"><div class="e">👨‍👩‍👧</div><b>Family day pass</b>Four tickets, one big day<div class="need">Monthly #1</div></div>
+      <div class="pz"><div class="e">🎢</div><b>Front-row ride</b>First car on the big coaster<div class="need">500 tickets</div></div>
+      <div class="pz"><div class="e">🍟</div><b>Snack voucher</b>Treat yourself in park<div class="need">200 tickets</div></div>
+    </div>
+    <div class="sec">THIS WEEK'S LEADERBOARD</div>
+    <div class="board" id="board"></div>
+    <div class="fine">Concept demo prepared for discussion. Prizes, thresholds and leaderboard names are illustrative. Prizes would be awarded on skill (score) under full terms and conditions.</div>
+  </div>
+
+  <!-- GAME -->
+  <div class="view" id="gv">
+    <canvas id="gc"></canvas>
+    <div class="ghud imp"><div id="hScore">0</div><div id="hTime">30</div></div>
+    <button class="back" id="quit">‹ Arcade</button>
+    <div class="overlay" id="ov"></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={tix:0,best:{splash:0,drop:0,catch:0}};
+try{const s=JSON.parse(localStorage.getItem('tpa'));if(s)Object.assign(store,s);}catch(e){}
+function save(){try{localStorage.setItem('tpa',JSON.stringify(store));}catch(e){}}
+const NAMES=['Mia R.','Jaxon T.','Ruby K.','Leo M.','Isla P.','Noah W.','Zara L.','Kai B.'];
+function renderHub(){
+  $('tixTop').textContent='🎟 '+store.tix;
+  for(const k in store.best) $('b-'+k).textContent='Best '+store.best[k];
+  const total=store.best.splash+store.best.drop+store.best.catch;
+  const rows=[[NAMES[0],2840],[NAMES[1],2610],[NAMES[2],2390],[NAMES[3],2105],[NAMES[4],1880],[NAMES[5],1620]];
+  rows.push(['You',total]); rows.sort((a,b)=>b[1]-a[1]);
+  $('board').innerHTML=rows.slice(0,7).map((r,i)=>`<div class="row ${r[0]==='You'?'me':''}"><span>${i+1}. ${r[0]}</span><span>${r[1].toLocaleString()}</span></div>`).join('');
+}
+renderHub();
+
+// ----- game engine -----
+const cv=$('gc'), cx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function fit(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',fit);
+let cur=null, running=false, score=0, time=0, raf=0, last=0, objs=[], parts=[];
+const games={};
+
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));}
+function overlay(html){const o=$('ov');o.innerHTML=html;o.style.display=html?'flex':'none';}
+function burst(x,y,col,n=12){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=60+Math.random()*180;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6,col});}}
+function drawParts(dt){parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;cx.globalAlpha=Math.max(0,p.l/.6);cx.fillStyle=p.col;cx.beginPath();cx.arc(p.x,p.y,4,0,7);cx.fill();}cx.globalAlpha=1;}
+function emoji(e,x,y,s){cx.font=s+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(e,x,y);}
+function txt(t,x,y,s,c='#fff'){cx.font=s+'px Impact,Arial';cx.fillStyle=c;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,y);}
+
+document.querySelectorAll('.g').forEach(el=>el.onclick=()=>open(el.dataset.game));
+$('quit').onclick=()=>{stop();show('hub');renderHub();};
+function open(k){cur=games[k];show('gv');fit();score=0;objs=[];parts=[];$('hScore').textContent=0;$('hTime').textContent=cur.timeLabel?cur.timeLabel():Math.ceil(cur.dur);
+  overlay(`<div class="imp" style="font-size:13px;letter-spacing:3px;opacity:.6">THE PARK ARCADE</div><h2 class="imp">${cur.title}</h2><p>${cur.how}</p><button class="btn" id="play">PLAY</button>`);
+  $('play').onclick=e=>{e.stopPropagation();begin();};
+  cur.reset(); drawFrame(0);
+  if(!running){last=performance.now();raf=requestAnimationFrame(loop);}
+  running=true;
+}
+let playing=false;
+function begin(){overlay('');time=cur.dur;playing=true;cur.reset();}
+function stop(){running=false;playing=false;cancelAnimationFrame(raf);}
+function finish(){
+  playing=false;
+  const earned=Math.max(5,Math.round(score/20));
+  store.tix+=earned; const k=Object.keys(games).find(k=>games[k]===cur);
+  const nb=score>store.best[k]; if(nb)store.best[k]=score; save();
+  overlay(`<div class="imp" style="font-size:13px;letter-spacing:3px;opacity:.6">${nb?'NEW BEST':'NICE RUN'}</div><div class="earn imp">${score}</div><p>You earned <b style="color:var(--lime)">🎟 ${earned} tickets</b>. Total ${store.tix}.</p><button class="btn" id="again">PLAY AGAIN</button><button class="btn ghost" id="hubb">BACK TO ARCADE</button>`);
+  $('again').onclick=e=>{e.stopPropagation();begin();};
+  $('hubb').onclick=e=>{e.stopPropagation();stop();show('hub');renderHub();};
+}
+function loop(now){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now;
+  if(playing){ cur.update(dt); if(cur.dur<900){time-=dt; if(time<=0){time=0;finish();}} }
+  drawFrame(dt);
+  $('hScore').textContent=score; $('hTime').textContent=cur.timeLabel?cur.timeLabel():Math.ceil(time);
+  if(running) raf=requestAnimationFrame(loop);
+}
+function drawFrame(dt){cur.draw(dt);drawParts(dt);}
+function pt(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(playing&&cur.down)cur.down(pt(e));});
+cv.addEventListener('pointermove',e=>{if(playing&&cur.move)cur.move(pt(e));});
+cv.addEventListener('pointerup',e=>{if(playing&&cur.up)cur.up(pt(e));});
+
+// ----- SPLASH SHOT -----
+games.splash={title:'Splash Shot',how:'Tap the targets as they pop up. Golden ones are worth triple. Miss and you lose a little splash.',dur:30,
+  reset(){objs=[];this.t=0;this.combo=0;},
+  update(dt){this.t+=dt;const rate=Math.max(.35,.9-this.t*.018);
+    if(Math.random()<dt/rate){const lane=Math.floor(Math.random()*3);const gold=Math.random()<.12;
+      objs.push({x:40+Math.random()*(W-80),y:H*(.36+lane*.18),lane,life:1.4-Math.min(.6,this.t*.02),age:0,gold,e:gold?'⭐':['🦆','🎈','🐟','🥥'][Math.floor(Math.random()*4)]});}
+    objs.forEach(o=>o.age+=dt); objs=objs.filter(o=>o.age<o.life);},
+  down(p){let hit=false;for(const o of objs){if(Math.hypot(o.x-p.x,o.y-p.y)<40){hit=true;this.combo++;const pts=(o.gold?30:10)+Math.min(this.combo,10)*2;score+=pts;burst(o.x,o.y,'#7fd4ff',16);o.age=99;break;}}
+    if(!hit){this.combo=0;score=Math.max(0,score-3);burst(p.x,p.y,'#ffffff',5);}},
+  draw(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3FA9FF');g.addColorStop(1,'#0b4f8a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    for(let l=0;l<3;l++){const y=H*(.36+l*.18)+26;cx.fillStyle=l%2?'#FF4D8D':'#FFC93C';cx.fillRect(0,y,W,14);
+      cx.fillStyle='rgba(255,255,255,.25)';for(let x=(performance.now()/20+l*40)%40-40;x<W;x+=40){cx.beginPath();cx.arc(x,y+22,12,Math.PI,0);cx.fill();}}
+    for(const o of objs){const s=Math.sin(Math.min(1,o.age/.15)*Math.PI/2)*(o.age>o.life-.15?(o.life-o.age)/.15:1);emoji(o.e,o.x,o.y,52*Math.max(.1,s));}
+    if(this.combo>2)txt('COMBO x'+this.combo,W/2,H*.2,28,'#CBFE00');
+    txt('SPLASH SHOT',W/2,H-60,22,'rgba(255,255,255,.35)');}
+};
+
+// ----- DROP TOWER -----
+games.drop={title:'Drop Tower',how:'The car races up and down the tower. Tap to lock it as close to the gold line as you can. Five drops, perfect = 300.',dur:999,
+  timeLabel(){return (this.round||1)+'/5';},
+  reset(){this.round=1;this.y=0;this.dir=1;this.speed=1.1;this.lock=0;this.msg='';},
+  update(dt){if(this.lock>0){this.lock-=dt;if(this.lock<=0){this.round++;if(this.round>5){this.round=5;finish();return;}this.y=0;this.dir=1;this.speed+=.28;this.msg='';}return;}
+    this.y+=this.dir*this.speed*dt;if(this.y>=1){this.y=1;this.dir=-1;}if(this.y<=0){this.y=0;this.dir=1;}},
+  down(){if(this.lock>0)return;const target=.86;const d=Math.abs(this.y-target);const pts=Math.max(0,Math.round(300-d*1400));score+=pts;
+    this.msg=pts>=270?'PERFECT!':pts>=180?'GREAT':pts>0?'OK':'MISSED';this.lock=1.1;burst(W/2,this.cy,'#CBFE00',pts>=270?30:12);},
+  draw(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#ffb347');g.addColorStop(1,'#ff5e62');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    const top=H*.14,bot=H*.84,tw=46;cx.fillStyle='#1A1A1A';cx.fillRect(W/2-tw/2,top-20,tw,bot-top+40);
+    cx.fillStyle='#333';for(let y=top;y<bot;y+=24)cx.fillRect(W/2-tw/2,y,tw,3);
+    const ty=bot-(bot-top)*.86;cx.fillStyle='#FFD700';cx.fillRect(W/2-90,ty-3,180,6);txt('GOLD LINE',W/2,ty+18,14,'#FFD700');
+    const cy=bot-(bot-top)*this.y;this.cy=cy;cx.fillStyle='#CBFE00';cx.beginPath();cx.roundRect(W/2-70,cy-22,140,44,12);cx.fill();
+    for(let i=0;i<4;i++)emoji('🙌',W/2-48+i*32,cy-30,22);
+    cx.fillStyle='#1A1A1A';cx.fillRect(0,bot+20,W,H);
+    if(this.msg)txt(this.msg,W/2,H*.08+30,42,'#fff');}
+};
+
+// ----- SNACK DASH -----
+games.catch={title:'Snack Dash',how:'Drag the cart left and right. Catch treats for points, dodge the storm clouds. 30 seconds.',dur:30,
+  reset(){objs=[];this.x=W/2;this.t=0;this.hit=0;},
+  update(dt){this.t+=dt;if(Math.random()<dt*(1.6+this.t*.05)){const bad=Math.random()<.22;objs.push({x:30+Math.random()*(W-60),y:-30,v:140+Math.random()*80+this.t*6,bad,e:bad?'⛈️':['🍦','🍿','🍩','🌭','🥤'][Math.floor(Math.random()*5)]});}
+    const cy=H-120;for(const o of objs){o.y+=o.v*dt;if(!o.done&&o.y>cy-30&&o.y<cy+20&&Math.abs(o.x-this.x)<52){o.done=1;if(o.bad){score=Math.max(0,score-25);this.hit=.4;burst(o.x,o.y,'#555',20);}else{score+=10;burst(o.x,o.y,'#CBFE00',12);}}}
+    objs=objs.filter(o=>!o.done&&o.y<H+40);this.hit=Math.max(0,this.hit-dt);},
+  down(p){this.x=p.x;},move(p){this.x=Math.max(40,Math.min(W-40,p.x));},
+  draw(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#FF4D8D');g.addColorStop(1,'#7a1fa2');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+    for(const o of objs)emoji(o.e,o.x,o.y,40);
+    const cy=H-120;cx.fillStyle=this.hit>0?'#ff3b3b':'#CBFE00';cx.beginPath();cx.roundRect(this.x-50,cy-14,100,34,10);cx.fill();
+    cx.fillStyle='#1A1A1A';cx.beginPath();cx.arc(this.x-30,cy+24,10,0,7);cx.arc(this.x+30,cy+24,10,0,7);cx.fill();
+    cx.fillStyle='rgba(255,255,255,.15)';cx.fillRect(0,cy+36,W,4);txt('SNACK DASH',W/2,H-50,22,'rgba(255,255,255,.35)');}
+};
+</script>
+</body>
+</html>
