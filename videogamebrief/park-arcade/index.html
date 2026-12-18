@@ -6,10 +6,11 @@
 <meta name="robots" content="noindex">
 <title>The Theme Park Arcade</title>
 <style>
+@font-face{font-family:Anton;src:url(https://cdn.jsdelivr.net/npm/@fontsource/anton@5/files/anton-latin-400-normal.woff2) format('woff2');font-display:swap}
   :root{--ink:#1A1A1A;--lime:#CBFE00;--pink:#FF4D8D;--sky:#3FA9FF;--sun:#FFC93C;--card:#242424}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-  .imp{font-family:Impact,'Arial Narrow Bold',Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+  .imp{font-family:Anton,Impact,'Arial Narrow Bold',Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase}
   #app{position:fixed;inset:0;max-width:480px;margin:0 auto;background:var(--ink);overflow:hidden}
   .view{position:absolute;inset:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:none}
   .view.on{display:block}
@@ -21,7 +22,7 @@
   .sub{opacity:.75;font-size:14px;margin:0 0 16px}
   .banner{background:linear-gradient(120deg,#2b2b2b,#1f1f1f);border:1.5px solid var(--lime);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:16px}
   .banner .ic{font-size:30px}
-  .banner b{display:block;font-family:Impact,Arial;font-weight:normal;font-size:19px;letter-spacing:.5px}
+  .banner b{display:block;font-family:Anton,Impact,Arial;font-weight:normal;font-size:19px;letter-spacing:.5px}
   .banner small{opacity:.75}
   .games{display:grid;gap:12px}
   .g{border-radius:20px;padding:16px;min-height:120px;position:relative;overflow:hidden;cursor:pointer;color:#111}
@@ -34,7 +35,7 @@
   .prizes{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
   .pz{flex:0 0 140px;background:var(--card);border-radius:16px;padding:12px;font-size:12px}
   .pz .e{font-size:30px}
-  .pz b{display:block;font-family:Impact,Arial;font-weight:normal;font-size:17px;margin:4px 0 2px}
+  .pz b{display:block;font-family:Anton,Impact,Arial;font-weight:normal;font-size:17px;margin:4px 0 2px}
   .pz .need{color:var(--lime);font-weight:700}
   .board{background:var(--card);border-radius:16px;padding:6px 12px}
   .row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #333;font-size:14px}
@@ -50,7 +51,7 @@
   .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(17,17,17,.88);padding:24px}
   .overlay h2{font-size:50px;margin:0;line-height:.95}
   .overlay p{max-width:300px;opacity:.85}
-  .btn{background:var(--lime);color:#111;border:0;border-radius:999px;padding:14px 36px;font-family:Impact,Arial;font-size:22px;letter-spacing:1px;margin-top:14px;cursor:pointer}
+  .btn{background:var(--lime);color:#111;border:0;border-radius:999px;padding:14px 36px;font-family:Anton,Impact,Arial;font-size:22px;letter-spacing:1px;margin-top:14px;cursor:pointer}
   .ghost{background:transparent;color:#fff;border:1.5px solid #555;font-size:16px;padding:10px 24px}
   .earn{font-size:64px;color:var(--lime);line-height:1}
 </style>
@@ -118,7 +119,7 @@ function overlay(html){const o=$('ov');o.innerHTML=html;o.style.display=html?'fl
 function burst(x,y,col,n=12){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=60+Math.random()*180;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6,col});}}
 function drawParts(dt){parts=parts.filter(p=>(p.l-=dt)>0);for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;cx.globalAlpha=Math.max(0,p.l/.6);cx.fillStyle=p.col;cx.beginPath();cx.arc(p.x,p.y,4,0,7);cx.fill();}cx.globalAlpha=1;}
 function emoji(e,x,y,s){cx.fillStyle='#000';cx.font=s+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(e,x,y);}
-function txt(t,x,y,s,c='#fff'){cx.font=s+'px Impact,Arial';cx.fillStyle=c;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,y);}
+function txt(t,x,y,s,c='#fff'){cx.font=s+'px Anton,Impact,Arial';cx.fillStyle=c;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,y);}
 
 document.querySelectorAll('.g').forEach(el=>el.onclick=()=>open(el.dataset.game));
 $('quit').onclick=()=>{stop();show('hub');renderHub();};
